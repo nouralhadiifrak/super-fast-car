@@ -371,6 +371,7 @@ body{font-size:15px}
 .vid-meta .acts{margin-left:auto;display:flex;gap:6px}
 .vid-bar{height:4px;background:var(--line-2)}.vid-bar i{display:block;height:100%;width:0;background:#199e70;transition:width .2s}
 .vid.gone{padding:12px 14px;font-size:.85rem;color:var(--muted);border-style:dashed}
+.vid.gone svg,.vid-meta svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;vertical-align:-3px;display:inline-block}
 .vid-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .vid-add svg,.vid-add + * svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9}
 .rec{position:fixed;inset:0;z-index:92;background:#000;display:flex;flex-direction:column}
@@ -1007,7 +1008,7 @@ function vidCard(v, returned, removable){
   const name = `etat-des-lieux-${v.phase === "in" ? "retour" : "depart"}-${(v.at || "").slice(0, 10)}-${v.path.slice(37, 43)}.${vidExt(v.type || v.path)}`;
   return `<div class="vid" data-vpath="${esc(v.path)}"><video controls playsinline preload="metadata" ${v.up ? `src="${vidUrl(v)}#t=0.1"` : `data-vlocal="${esc(v.local || "")}"`}></video>
     ${v.up ? "" : `<div class="vid-bar"><i></i></div>`}
-    <div class="vid-meta"><span>${VID_IC.replace("<svg", '<svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;vertical-align:-3px"')} ${fmtDur(v.dur)} · ${(v.bytes / 1048576).toFixed(1)} Mo</span>${keep}
+    <div class="vid-meta"><span>${VID_IC} ${fmtDur(v.dur)} · ${(v.bytes / 1048576).toFixed(1)} Mo</span>${keep}
       <span class="acts">${v.up ? `<a class="btn btn-sm btn-ghost" href="${vidUrl(v, name)}" download="${name}">Télécharger</a>` : ""}${removable ? `<button type="button" class="btn btn-sm btn-ghost" data-vdel="${esc(v.path)}">Retirer</button>` : ""}</span></div></div>`;
 }
 function hydrateVideos(root = document){
