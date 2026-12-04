@@ -79,6 +79,7 @@ a{color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel-2);cursor:pointer;font-weight:600;font-size:.86rem;white-space:nowrap;text-decoration:none;transition:background .2s,border-color .2s,transform .15s}
 .btn:hover{background:var(--panel-3);border-color:rgba(255,255,255,.24)}
 .btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.7);transform:none}
 .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn-primary{background:var(--accent-grad);border-color:transparent;color:#fff}
 .btn-primary:hover{background:var(--accent-grad);filter:brightness(1.08)}
@@ -428,6 +429,13 @@ body{font-size:15px}
 .plan-day.picked{background:rgba(225,38,45,.16)}
 .plan-cell.picked{background:rgba(225,38,45,.07)}
 mark{background:rgba(225,38,45,.35);color:inherit;border-radius:3px;padding:0 1px}
+
+.top-alert{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:14px;font-weight:600;font-size:.92rem}
+.top-alert svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;flex:none;margin-top:1px}
+.top-alert.bad{background:rgba(225,38,45,.12);border:1px solid rgba(225,38,45,.55);color:#ffd0d2}
+.top-alert.warn{background:rgba(201,133,0,.12);border:1px solid rgba(201,133,0,.55);color:#ffe2a6}
+.top-alert.ok{background:rgba(25,158,112,.1);border:1px solid rgba(25,158,112,.45);color:#bdf0db}
+.form.blocked .f:not(.keep){opacity:.35;pointer-events:none;filter:grayscale(1)}
 
 /* ---------- mobile ---------- */
 .mnav{display:none}
@@ -801,13 +809,13 @@ function nextBooking(car){
   return db.bookings.filter(b => b.carId === car.id && ["confirmed","pending"].includes(b.status) && new Date(b.start) >= startOfDay(now))
     .sort((a,b) => new Date(a.start) - new Date(b.start))[0];
 }
-/* earliest start, from `from` on, where the car is free for `durMs` (jumps to the end of each blocking booking or maintenance) */
+/* earliest start, from `from` on, where no other client has the car for `durMs` */
 function nextFreeSlot(carId, from, durMs){
   let t = new Date(from);
   for (let i = 0; i < 40; i++){
     const cf = conflicts(carId, t, new Date(+t + durMs));
-    if (!cf.bk.length && !cf.mt.length) return t;
-    const ends = [...cf.bk.map(b => new Date(b.end)), ...cf.mt.map(m => addDays(m.to, 1))];
+    if (!cf.bk.length) return t;                     // maintenance is only a reminder, not a block
+    const ends = cf.bk.map(b => new Date(b.end));
     t = new Date(Math.max(...ends));
   }
   return null;
@@ -1271,7 +1279,7 @@ function vFleet(){
   let cars = db.cars.filter(pass).filter(c => A || ui.fleetFilter === "all" || carStatus(c) === ui.fleetFilter);
   const flActive = !!(ui.flSearch || ui.flGear || ui.flFuel || ui.flDocs);
   const check = A ? Object.fromEntries(db.cars.map(c => [c.id, conflicts(c.id, A.from, A.to)])) : null;
-  const isFree = c => !check[c.id].bk.length && !check[c.id].mt.length;
+  const isFree = c => !check[c.id].bk.length;
   if (A) cars = [...cars].sort((a, b) => isFree(b) - isFree(a) || a.price - b.price);
   const nFree = A ? db.cars.filter(isFree).length : 0;
   const days = A ? daysBetween(A.from, A.to) : 0;
@@ -1305,12 +1313,13 @@ function vFleet(){
     if (A){
       if (isFree(c)){
         cls = "free";
-        line = `<div class="free-line">${OK}Libre sur ces dates</div><div class="ln">${days} j × ${c.price} DH = <b>${dh(days * c.price)}</b></div>`;
+        const mts = check[c.id].mt;
+        line = `<div class="free-line">${OK}Libre sur ces dates</div><div class="ln">${days} j × ${c.price} DH = <b>${dh(days * c.price)}</b></div>${mts.length ? `<div class="warn-line">${IC.wrench}Rappel : maintenance ${mts.map(m => `du ${fmtD(m.from)} au ${fmtD(m.to)}`).join(", ")}</div>` : ""}`;
         extra = `<button class="btn btn-primary btn-lg book-btn" data-bookcar="${c.id}">Réserver ces dates</button>`;
       } else {
         cls = "busy";
         const cf = check[c.id];
-        const why = [...cf.bk.map(b => `${esc(clientById(b.clientId)?.name)} (${fmtD(b.start)} → ${fmtD(b.end)})`), ...cf.mt.map(m => `maintenance (${fmtD(m.from)} → ${fmtD(m.to)})`)].join(", ");
+        const why = cf.bk.map(b => `${esc(clientById(b.clientId)?.name)} (${fmtD(b.start)} → ${fmtD(b.end)})`).join(", ");
         const nf = nextFreeSlot(c.id, A.from, new Date(A.to) - new Date(A.from));
         line = `<div class="busy-line">${NO}Pas libre</div><div class="ln">Prise par ${why}</div>${nf ? `<div class="ln">Libre pour ${days} j à partir du <b>${fmtDT(nf)}</b></div>` : ""}`;
       }
@@ -1644,9 +1653,10 @@ function bookingForm(id, preset = {}){
   const carId = b ? b.carId : preset.carId || db.cars[0].id;
   openDrawer(b ? "Modifier la réservation" : "Nouvelle réservation", `
     <form class="form" id="bkForm" novalidate>
-      <div class="f full"><label for="fCar">Voiture</label><select class="input" id="fCar">${db.cars.map(c => `<option value="${c.id}" ${c.id===carId?"selected":""}>${esc(carName(c))} · ${esc(c.plate)} — ${c.price} DH/j</option>`).join("")}</select></div>
-      <div class="f"><label for="fS">Départ</label><input class="input num" id="fS" type="datetime-local" value="${s0}"></div>
-      <div class="f"><label for="fE">Retour</label><input class="input num" id="fE" type="datetime-local" value="${e0}"></div>
+      <div class="f full keep" id="fAlert"></div>
+      <div class="f full keep"><label for="fCar">Voiture</label><select class="input" id="fCar">${db.cars.map(c => `<option value="${c.id}" ${c.id===carId?"selected":""}>${esc(carName(c))} · ${esc(c.plate)} — ${c.price} DH/j</option>`).join("")}</select></div>
+      <div class="f keep"><label for="fS">Départ</label><input class="input num" id="fS" type="datetime-local" value="${s0}"></div>
+      <div class="f keep"><label for="fE">Retour</label><input class="input num" id="fE" type="datetime-local" value="${e0}"></div>
       <div class="f full"><label for="fCl">Client</label><select class="input" id="fCl"><option value="__new">+ Nouveau client</option>${[...db.clients].sort((a,c)=>a.name.localeCompare(c.name)).map(c => `<option value="${c.id}" ${b && b.clientId===c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.phone)}${c.blacklisted?" · LISTE NOIRE":""}</option>`).join("")}</select></div>
       <div class="f newcl"><label for="fN">Nom complet</label><input class="input" id="fN" placeholder="ex. Yassine El Amrani"></div>
       <div class="f newcl"><label for="fP">Téléphone</label><input class="input num" id="fP" placeholder="+212 6…"></div>
@@ -1671,9 +1681,16 @@ function bookingForm(id, preset = {}){
     const cf = s && e ? conflicts($("#fCar").value, s, e, id) : { bk:[], mt:[] };
     const cl = clientById($("#fCl").value);
     const paidNow = b ? b.paid : (+$("#fPay").value || 0);
-    $("#fSum").innerHTML = `<h4>Résumé</h4><div class="money"><div><small>Durée</small><b>${n} j</b></div><div><small>Total</small><b>${dh(total)}</b></div><div class="${total - paidNow > 0 ? "due":""}"><small>Reste</small><b>${dh(Math.max(0, total - paidNow))}</b></div></div>
-      ${cf.bk.length || cf.mt.length ? `<div class="err" style="margin-top:10px">Voiture déjà prise : ${[...cf.bk.map(x => `${esc(clientById(x.clientId)?.name)} (${fmtD(x.start)} → ${fmtD(x.end)})`), ...cf.mt.map(m => `maintenance (${fmtD(m.from)} → ${fmtD(m.to)})`)].join(", ")}.</div>` : n ? `<div style="margin-top:10px;color:#3cc796;font-size:.85rem;font-weight:600">✓ Voiture disponible sur cette période</div>` : ""}
-      ${cl?.blacklisted ? `<div class="err" style="margin-top:10px">Ce client est sur la liste noire : ${esc(cl.notes || "voir sa fiche")}.</div>` : ""}`;
+    const taken = cf.bk.length > 0;
+    const xIc = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>', okIc = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+    $("#fAlert").innerHTML = (taken ? `<div class="top-alert bad">${xIc}<span>Voiture déjà prise : ${cf.bk.map(x => `${esc(clientById(x.clientId)?.name)} (${fmtD(x.start)} → ${fmtD(x.end)})`).join(", ")}. Changez les dates ou la voiture pour continuer.</span></div>`
+        : n ? `<div class="top-alert ok">${okIc}<span>Voiture disponible sur cette période.</span></div>` : "")
+      + (cf.mt.length ? `<div class="top-alert warn" style="margin-top:8px">${IC.wrench}<span>Rappel : maintenance prévue ${cf.mt.map(m => `du ${fmtD(m.from)} au ${fmtD(m.to)} (${esc(m.reason)})`).join(", ")}. La réservation reste possible : vérifiez que la voiture sera prête au départ.</span></div>` : "")
+      + (cl?.blacklisted && !taken ? `<div class="top-alert bad" style="margin-top:8px">${xIc}<span>Ce client est sur la liste noire : ${esc(cl.notes || "voir sa fiche")}.</span></div>` : "");
+    $("#bkForm").classList.toggle("blocked", taken);
+    $$("#bkForm .f:not(.keep) :is(input,select,textarea)").forEach(el => el.disabled = taken);
+    $("#fSave").disabled = taken;
+    $("#fSum").innerHTML = `<h4>Résumé</h4><div class="money"><div><small>Durée</small><b>${n} j</b></div><div><small>Total</small><b>${dh(total)}</b></div><div class="${total - paidNow > 0 ? "due":""}"><small>Reste</small><b>${dh(Math.max(0, total - paidNow))}</b></div></div>`;
   };
   $("#fCar").onchange = () => { $("#fPr").value = carById($("#fCar").value).price; sync(); };
   $("#fS").onchange = () => { if (new Date($("#fE").value) <= new Date($("#fS").value)) $("#fE").value = iso(addDays(new Date($("#fS").value), 1)); sync(); };
@@ -1684,8 +1701,7 @@ function bookingForm(id, preset = {}){
     const err = m => { const e = $("#fErr"); e.className = "f full err"; e.textContent = m; e.scrollIntoView({block:"nearest"}); };
     const s = $("#fS").value, e = $("#fE").value, carId = $("#fCar").value;
     if (!s || !e || new Date(e) <= new Date(s)) return err("Le retour doit être après le départ.");
-    const cf = conflicts(carId, s, e, id);
-    if (cf.bk.length || cf.mt.length) return err("Cette voiture n'est pas libre sur ces dates. Changez les dates ou la voiture.");
+    if (conflicts(carId, s, e, id).bk.length) return err("Cette voiture est déjà réservée par un autre client sur ces dates.");
     let clientId = $("#fCl").value;
     if (clientId === "__new"){
       const name = $("#fN").value.trim(), phone = $("#fP").value.trim();
@@ -1715,11 +1731,10 @@ function handoverForm(id, phase){
   if (isOut){
     // a car can only leave if it is really here: no other client, no maintenance block (no overlapping rentals)
     const busyNow = db.bookings.find(x => x.carId === c.id && x.status === "ongoing" && x.id !== b.id);
-    const mt = carMaintNow(c);
-    if (busyNow || mt){
-      openDrawer("Départ impossible", `<div class="err">${busyNow ? `Cette voiture est encore chez ${esc(clientById(busyNow.clientId)?.name)} (retour prévu ${fmtDT(busyNow.end)}). Faites d'abord son retour.` : `Cette voiture est immobilisée : ${esc(mt.reason)} (jusqu'au ${fmtD(mt.to)}).`}</div>`,
-        busyNow ? `<button class="btn btn-primary" id="goRet">Faire le retour de ${esc(clientById(busyNow.clientId)?.name)}</button>` : "");
-      if (busyNow) $("#goRet").onclick = () => handoverForm(busyNow.id, "in");
+    if (busyNow){
+      openDrawer("Départ impossible", `<div class="top-alert bad"><span>Cette voiture est encore chez ${esc(clientById(busyNow.clientId)?.name)} (retour prévu ${fmtDT(busyNow.end)}). Faites d'abord son retour.</span></div>`,
+        `<button class="btn btn-primary" id="goRet">Faire le retour de ${esc(clientById(busyNow.clientId)?.name)}</button>`);
+      $("#goRet").onclick = () => handoverForm(busyNow.id, "in");
       return;
     }
   }
@@ -1730,6 +1745,7 @@ function handoverForm(id, phase){
   const camIc = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   openDrawer(isOut ? "Départ · état des lieux" : "Retour · état des lieux", `
     <div class="box"><b style="color:var(--ivory)">${esc(carName(c))} · ${esc(c.plate)}</b><div class="muted">${esc(cl?.name)} · ${isOut ? `retour prévu ${fmtDT(b.end)}` : `parti le ${fmtDT(b.start)}`}</div></div>
+    ${isOut && carMaintNow(c) ? `<div class="top-alert warn">${IC.wrench}<span>Rappel : maintenance en cours (${esc(carMaintNow(c).reason)}, jusqu'au ${fmtD(carMaintNow(c).to)}). Vérifiez que la voiture est prête avant de la remettre au client.</span></div>` : ""}
     ${late ? `<div class="err">Retour en retard de ${late} jour(s) : ${dh(late * b.pricePerDay)} ajoutés.</div>` : ""}
     <section class="ho-sec"><h4><span class="ho-n">1</span>Compteur et carburant</h4>
       ${!isOut && prev ? `<div class="hint">Au départ : ${prev.km.toLocaleString("fr-FR")} km · carburant ${FUEL[prev.fuel]}</div>` : ""}
@@ -1990,9 +2006,9 @@ function extendForm(id){
     const e = $("#xE").value, x = $("#xErr");
     if (!e || new Date(e) <= new Date(b.start)) { x.className = "f full err"; x.textContent = "Date invalide."; return; }
     const cf = conflicts(b.carId, b.start, e, b.id);
-    if (cf.bk.length || cf.mt.length) { x.className = "f full err"; x.textContent = "La voiture est réservée ou en maintenance sur cette période."; return; }
+    if (cf.bk.length) { x.className = "f full err"; x.textContent = `La voiture est réservée par ${cf.bk.map(o => clientById(o.clientId)?.name).join(", ")} sur cette période.`; return; }
     b.end = e; b.total = daysBetween(b.start, e) * b.pricePerDay + b.extras;
-    refresh(); closeDrawer(); toast("Location prolongée");
+    refresh(); closeDrawer(); toast(cf.mt.length ? `Location prolongée · rappel : maintenance du ${fmtD(cf.mt[0].from)} au ${fmtD(cf.mt[0].to)}` : "Location prolongée");
   };
 }
 function cancelBooking(id){
@@ -2093,7 +2109,7 @@ function bindActs(root){
     e.stopPropagation();
     const id = btn.dataset.id, b = db.bookings.find(x => x.id === id);
     ({
-      confirm: () => { const cf = conflicts(b.carId, b.start, b.end, b.id); if (cf.bk.length || cf.mt.length) { toast("Impossible : la voiture est déjà prise sur ces dates"); return; } b.status = "confirmed"; refresh(); closeDrawer(); toast("Réservation confirmée"); },
+      confirm: () => { const cf = conflicts(b.carId, b.start, b.end, b.id); if (cf.bk.length) { toast("Impossible : la voiture est déjà réservée par un autre client sur ces dates"); return; } if (cf.mt.length) setTimeout(() => toast(`Confirmée · rappel : maintenance du ${fmtD(cf.mt[0].from)} au ${fmtD(cf.mt[0].to)}`), 2900); b.status = "confirmed"; refresh(); closeDrawer(); toast("Réservation confirmée"); },
       pickup: () => pickupForm(id), return: () => returnForm(id), pay: () => payForm(id), refund: () => payForm(id, "refund"), extend: () => extendForm(id),
       edit: () => bookingForm(id), cancel: () => cancelBooking(id), pdf: () => contractPDF(id), handover: () => handoverView(id),
       depin: () => depositForm(id, "in"), depout: () => depositForm(id, "out"), sign: () => signDrawer(id),
@@ -2151,7 +2167,7 @@ function maintForm(id){
     const f = $("#mF").value, t = $("#mT").value, r = $("#mR").value.trim() || "Maintenance", x = $("#mErr");
     if (!f || !t || t < f) { x.className = "f full err"; x.textContent = "La date de fin doit être après la date de début."; return; }
     const cf = conflicts(id, f, addDays(t,1)).bk;
-    if (cf.length) { x.className = "f full err"; x.textContent = `Réservations sur ces dates : ${cf.map(b => `${clientById(b.clientId)?.name} (${fmtD(b.start)} → ${fmtD(b.end)})`).join(", ")}. Déplacez-les d'abord.`; return; }
+    if (cf.length && !confirm(`Réservations sur ces dates : ${cf.map(b => `${clientById(b.clientId)?.name} (${fmtD(b.start)} → ${fmtD(b.end)})`).join(", ")}.\nEnregistrer la maintenance quand même ? La voiture devra être prête à temps.`)) return;
     c.maintenance.push({ id:uid("mt"), from:f, to:t, reason:r });
     const cost = +$("#mC").value; if (cost) db.expenses.push({ id:uid("ex"), carId:id, date:f, category:"Entretien", amount:cost, note:r });
     refresh(); closeDrawer(); toast(`${c.model} bloquée du ${fmtD(f)} au ${fmtD(t)}`);
