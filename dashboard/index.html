@@ -993,7 +993,7 @@ const VIEWS = [
   { id:"settings", t:"Paramètres",      ic:"gear",  m:"" },
 ];
 let view = "home";
-const ui = { bkCar:"", bkDay:"", bkSource:"", flSearch:"", flGear:"", flFuel:"", flDocs:"", clFilter:"all", clSort:"spent", exSearch:"", exCat:"", exCar:"", planSearch:"", planPick:"", avail:null, fleetFilter:"all", bkLimit:40, planStart: addDays(startOfDay(new Date()), -2), planDays: 14, bkFilter:"active", bkSearch:"", clSearch:"", finMonth: (()=>{ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })() };
+const ui = { bkCar:"", bkPeriod:"", bkDay:"", bkMonth:"", bkFrom:"", bkTo:"", bkSource:"", flSearch:"", flGear:"", flFuel:"", flDocs:"", clFilter:"all", clSort:"spent", exSearch:"", exCat:"", exCar:"", planSearch:"", planPick:"", avail:null, fleetFilter:"all", bkLimit:40, planStart: addDays(startOfDay(new Date()), -2), planDays: 14, bkFilter:"active", bkSearch:"", clSearch:"", finMonth: (()=>{ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })() };
 
 /* search box that re-renders the screen and keeps the cursor where it was */
 const searchBox = (id, value, ph) => `<label class="search">${IC.search}<input class="input" id="${id}" type="search" placeholder="${ph}" value="${esc(value)}" autocomplete="off"></label>`;
@@ -1005,6 +1005,21 @@ const norm = v => String(v ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ
 const has = (hay, q) => norm(hay).includes(norm(q.trim()));
 const resLine = (n, label, active) => `<div class="res-line"><span><b>${n}</b> ${label}</span>${active ? `<button class="clear" id="clearF">Effacer les filtres</button>` : ""}</div>`;
 
+/* booking period filter: returns [from, to) and a label, or null when "Toutes les dates" */
+function bkRange(){
+  const P = ui.bkPeriod;
+  if (P === "day" && ui.bkDay){ const a = new Date(ui.bkDay + "T00:00"); return [a, addDays(a, 1), `le ${fmtDY(a)}`]; }
+  if (P === "week" && ui.bkDay){
+    const d = new Date(ui.bkDay + "T00:00"), a = addDays(d, -((d.getDay() + 6) % 7)), z = addDays(a, 7);
+    return [a, z, `semaine du ${fmtD(a)} au ${fmtDY(addDays(z, -1))}`];
+  }
+  if (P === "month" && ui.bkMonth){ const [a, z] = monthRange(ui.bkMonth); return [a, z, `en ${monthLabel(ui.bkMonth, true)}`]; }
+  if (P === "range" && ui.bkFrom && ui.bkTo && ui.bkTo >= ui.bkFrom){
+    const a = new Date(ui.bkFrom + "T00:00"), z = addDays(new Date(ui.bkTo + "T00:00"), 1);
+    return [a, z, `du ${fmtD(a)} au ${fmtDY(addDays(z, -1))}`];
+  }
+  return null;
+}
 function shell(){
   const pend = db.bookings.filter(b => b.status === "pending").length;
   $("#nav").innerHTML = VIEWS.map(v => `<a data-v="${v.id}" class="${view===v.id?"active":""}">${IC[v.ic]}<span>${v.t}</span>${v.id==="bookings" && pend ? `<em class="count">${pend}</em>` : ""}</a>`).join("");
@@ -1179,7 +1194,7 @@ function vBookings(){
     : f === "deposit" ? b.depositStatus === "held" : b.status === f;
   if (!F[ui.bkFilter]) ui.bkFilter = "active";
   const q = ui.bkSearch.trim();
-  const dayFrom = ui.bkDay ? new Date(ui.bkDay + "T00:00") : null, dayTo = dayFrom ? addDays(dayFrom, 1) : null;
+  const range = bkRange(), [dayFrom, dayTo] = range || [];
   // search + car + day + source; the status chips count within these filters
   const base = db.bookings.filter(b => {
     if (ui.bkCar && b.carId !== ui.bkCar) return false;
@@ -1191,16 +1206,24 @@ function vBookings(){
   });
   const past = ["completed","all"].includes(ui.bkFilter);
   const rows = base.filter(b => match(b, ui.bkFilter)).sort((a,b) => past ? new Date(b.start) - new Date(a.start) : new Date(a.start) - new Date(b.start));
-  const active = !!(q || ui.bkCar || ui.bkDay || ui.bkSource);
+  const active = !!(q || ui.bkCar || range || ui.bkSource);
+  const today = isoDate(new Date()), thisMonth = monthKey(new Date());
+  const monthOpts = [...new Set([...db.bookings.map(b => b.start.slice(0, 7)), thisMonth])].sort().reverse();
+  const stepBtns = ui.bkPeriod && ui.bkPeriod !== "range" ? `<div class="seg" style="align-self:end"><button data-pstep="-1" aria-label="Précédent">${IC.left.replace("<svg","<svg width='16' height='16' style='stroke:currentColor;fill:none;stroke-width:2'")}</button><button data-pstep="1" aria-label="Suivant">${IC.right.replace("<svg","<svg width='16' height='16' style='stroke:currentColor;fill:none;stroke-width:2'")}</button></div>` : "";
   $("#view").innerHTML = `
   <div class="filters">
     ${searchBox("bkQ", ui.bkSearch, "Client, téléphone, CIN, voiture, plaque, n° de contrat…")}
     <div class="f"><label for="bkCar">Voiture</label><select class="input" id="bkCar"><option value="">Toutes les voitures</option>${db.cars.map(c => `<option value="${c.id}" ${ui.bkCar===c.id?"selected":""}>${esc(carName(c))} · ${esc(c.plate)}</option>`).join("")}</select></div>
-    <div class="f"><label for="bkDay">Le (jour précis)</label><input class="input num" id="bkDay" type="date" value="${ui.bkDay}"></div>
+    <div class="f"><label for="bkPer">Période</label><select class="input" id="bkPer">${[["","Toutes les dates"],["day","Un jour"],["week","Une semaine"],["month","Un mois"],["range","Entre deux dates"]].map(([k, v]) => `<option value="${k}" ${ui.bkPeriod===k?"selected":""}>${v}</option>`).join("")}</select></div>
+    ${ui.bkPeriod === "day" ? `<div class="f"><label for="bkDay">Jour</label><input class="input num" id="bkDay" type="date" value="${ui.bkDay}"></div>` : ""}
+    ${ui.bkPeriod === "week" ? `<div class="f"><label for="bkDay">Un jour de la semaine</label><input class="input num" id="bkDay" type="date" value="${ui.bkDay}"></div>` : ""}
+    ${ui.bkPeriod === "month" ? `<div class="f"><label for="bkMonth">Mois</label><select class="input" id="bkMonth">${monthOpts.map(m => `<option value="${m}" ${ui.bkMonth===m?"selected":""}>${monthLabel(m, true)}</option>`).join("")}</select></div>` : ""}
+    ${ui.bkPeriod === "range" ? `<div class="f"><label for="bkFrom">Du</label><input class="input num" id="bkFrom" type="date" value="${ui.bkFrom}"></div><div class="f"><label for="bkTo">Au</label><input class="input num" id="bkTo" type="date" value="${ui.bkTo}" min="${ui.bkFrom}"></div>` : ""}
+    ${stepBtns}
     <div class="f"><label for="bkSrc">Source</label><select class="input" id="bkSrc"><option value="">Toutes</option>${["Agence","WhatsApp","Téléphone","Site web"].map(v => `<option ${ui.bkSource===v?"selected":""}>${v}</option>`).join("")}</select></div>
   </div>
   <div class="chips">${Object.entries(F).map(([k,v]) => `<button class="chip ${ui.bkFilter===k?"on":""}" data-f="${k}">${v} <b>${base.filter(b => match(b,k)).length}</b></button>`).join("")}</div>
-  ${resLine(rows.length, ui.bkDay ? `réservation(s) le ${fmtDY(dayFrom)}${ui.bkCar ? ` · ${esc(carName(carById(ui.bkCar)))}` : ""}` : "réservation(s)", active)}
+  ${resLine(rows.length, `réservation(s)${range ? " " + range[2] : ""}${ui.bkCar ? ` · ${esc(carName(carById(ui.bkCar)))}` : ""}`, active)}
   <div class="items">${rows.length ? rows.slice(0, ui.bkLimit).map(bookingItem).join("") : `<div class="empty-box">Aucune réservation ne correspond.${ui.bkFilter !== "all" && base.length ? ` <button class="clear" id="toAll" style="background:none;border:0;color:var(--accent-2);font-weight:700;cursor:pointer">Voir toutes (${base.length})</button>` : ""}</div>`}</div>
   ${rows.length > ui.bkLimit ? `<div class="more-row"><button class="btn btn-lg" id="bkMore">Afficher plus (${rows.length - ui.bkLimit})</button></div>` : ""}`;
   $$("[data-f]").forEach(b => b.onclick = () => { ui.bkFilter = b.dataset.f; ui.bkLimit = 40; render(); });
@@ -1209,9 +1232,28 @@ function vBookings(){
   bindSearch("bkQ", v => { ui.bkSearch = v; });
   // a car or a past day usually means "who had it": show every status
   $("#bkCar").onchange = e => { ui.bkCar = e.target.value; if (ui.bkCar && ui.bkFilter === "active") ui.bkFilter = "all"; ui.bkLimit = 40; render(); };
-  $("#bkDay").onchange = e => { ui.bkDay = e.target.value; if (ui.bkDay) ui.bkFilter = "all"; ui.bkLimit = 40; render(); };
+  // period: choosing one fills a sensible default (today / this month) so results show at once
+  const periodSet = () => { ui.bkFilter = "all"; ui.bkLimit = 40; render(); };
+  $("#bkPer").onchange = e => {
+    ui.bkPeriod = e.target.value;
+    if ((ui.bkPeriod === "day" || ui.bkPeriod === "week") && !ui.bkDay) ui.bkDay = today;
+    if (ui.bkPeriod === "month" && !ui.bkMonth) ui.bkMonth = thisMonth;
+    if (ui.bkPeriod === "range" && !ui.bkFrom){ ui.bkFrom = isoDate(addDays(new Date(), -7)); ui.bkTo = today; }
+    ui.bkPeriod ? periodSet() : render();
+  };
+  const dayIn = $("#bkDay"); if (dayIn) dayIn.onchange = e => { ui.bkDay = e.target.value; periodSet(); };
+  const monIn = $("#bkMonth"); if (monIn) monIn.onchange = e => { ui.bkMonth = e.target.value; periodSet(); };
+  const fromIn = $("#bkFrom"); if (fromIn) fromIn.onchange = e => { ui.bkFrom = e.target.value; if (ui.bkTo && ui.bkTo < ui.bkFrom) ui.bkTo = ui.bkFrom; periodSet(); };
+  const toIn = $("#bkTo"); if (toIn) toIn.onchange = e => { ui.bkTo = e.target.value; periodSet(); };
+  $$("[data-pstep]").forEach(btn => btn.onclick = () => {
+    const n = +btn.dataset.pstep;
+    if (ui.bkPeriod === "day") ui.bkDay = isoDate(addDays(new Date(ui.bkDay + "T00:00"), n));
+    if (ui.bkPeriod === "week") ui.bkDay = isoDate(addDays(new Date(ui.bkDay + "T00:00"), 7 * n));
+    if (ui.bkPeriod === "month"){ const [y, m] = ui.bkMonth.split("-").map(Number); ui.bkMonth = monthKey(new Date(y, m - 1 + n, 1)); }
+    periodSet();
+  });
   $("#bkSrc").onchange = e => { ui.bkSource = e.target.value; render(); };
-  const clr = $("#clearF"); if (clr) clr.onclick = () => { Object.assign(ui, { bkSearch:"", bkCar:"", bkDay:"", bkSource:"", bkFilter:"active" }); render(); };
+  const clr = $("#clearF"); if (clr) clr.onclick = () => { Object.assign(ui, { bkSearch:"", bkCar:"", bkPeriod:"", bkDay:"", bkMonth:"", bkFrom:"", bkTo:"", bkSource:"", bkFilter:"active" }); render(); };
   bindCommon();
 }
 
