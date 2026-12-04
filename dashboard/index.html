@@ -528,6 +528,7 @@ body{font-size:15px}
    ============================================================ */
 const STORE_KEY = "sfc-dash-v1";
 const DATA_VERSION = 3;
+const SIGNED_KEY = "sfc-dash-signed";    // filled by /sign when the client signs in this browser
 const INBOX_KEY = "sfc-dash-inbox";      // filled by the public site's booking form
 const DAY = 864e5;
 const $ = (s, r=document) => r.querySelector(s);
@@ -689,8 +690,27 @@ function load(){
   try { db = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){ db = null; }
   if (!db || db.v !== DATA_VERSION) { db = seed(); save(); photoClear(); }
   pullInbox();
+  pullSigned();
 }
 function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch(e){} }
+
+/* contracts signed online on /sign (same browser in the demo) */
+async function pullSigned(){
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(SIGNED_KEY) || "[]"); } catch(e){}
+  if (!list.length) return;
+  try { localStorage.removeItem(SIGNED_KEY); } catch(e){}
+  let n = 0;
+  for (const r of list){
+    const b = db.bookings.find(x => x.id === r.id); if (!b) continue;
+    const sigId = await photoPut(r.signature).catch(() => null);
+    b.contract = { ...(b.contract || {}), signedAt:r.at, signer:r.signer, hash:r.hash, sigId, method:"online" }; n++;
+  }
+  if (!n) return;
+  save(); shell(); render();
+  if ($("#drawer").classList.contains("on")) closeDrawer();
+  toast(`${n} contrat(s) signé(s) en ligne`);
+}
 
 /* bookings sent from the public website (same browser) arrive as "pending" */
 function pullInbox(){
@@ -1417,6 +1437,12 @@ function bookingDetail(id){
     <div class="box"><h4>Location</h4><dl class="kv">
       <dt>Départ</dt><dd class="num">${fmtDT(b.start)}</dd><dt>Retour</dt><dd class="num" ${isLate(b)?'style="color:#ff8a8e"':""}>${fmtDT(b.end)}</dd>
       <dt>Durée</dt><dd>${n} jour(s)</dd><dt>Lieu</dt><dd>${esc(b.pickup)}</dd><dt>Voiture</dt><dd class="num">${esc(c?.plate)}</dd></dl></div>
+    ${b.status !== "cancelled" ? `<div class="box"><h4>Contrat</h4>
+      ${b.contract?.signedAt ? `<div class="sumline"><span><span class="st st-available">Signé</span></span><b>${fmtDT(b.contract.signedAt)}</b></div>
+        <div class="muted" style="font-size:.82rem">${b.contract.method === "online" ? `Signé en ligne par ${esc(b.contract.signer)}${b.contract.hash ? ` · empreinte ${b.contract.hash.slice(0, 12)}` : ""}` : `Marqué comme signé (PDF reçu du client)`}</div>`
+      : `<div class="sumline"><span><span class="st st-pending">Pas encore signé</span></span><b>${b.contract?.sentAt ? `lien envoyé le ${fmtD(b.contract.sentAt)}` : ""}</b></div>
+        <div class="muted" style="font-size:.82rem">Envoyez le contrat au client : il le signe en ligne depuis son téléphone, avant de venir.</div>`}
+      <div class="toolbar" style="margin-top:10px">${!b.contract?.signedAt ? `<button class="btn btn-sm btn-primary" data-act="sign" data-id="${b.id}">Envoyer pour signature</button>` : ""}<button class="btn btn-sm" data-act="pdf" data-id="${b.id}">${IC.doc}Contrat PDF</button></div></div>` : ""}
     <div class="box"><h4>État des lieux</h4>
       ${o ? hoLine(o, "Départ") : `<div class="muted" style="font-size:.88rem">Fait au moment du départ : kilométrage, carburant, photos, dégâts et signature du client.</div>`}
       ${r ? `<div style="height:8px"></div>${hoLine(r, "Retour")}<div class="sumline"><span>Distance parcourue</span><b>${(r.km - o.km).toLocaleString("fr-FR")} km</b></div>${newDmg ? `<div class="err" style="margin-top:6px">${newDmg} nouveau(x) dégât(s) au retour.</div>` : ""}` : ""}
@@ -1677,6 +1703,42 @@ function handoverView(id){
   bindActs($("#drawer"));
 }
 
+/* --- online signature: the contract travels inside the link, the client signs on their own phone --- */
+const contractRef = b => "SFC-" + b.id.slice(2).toUpperCase();
+function signLink(b){
+  const c = carById(b.carId), cl = clientById(b.clientId);
+  const C = { id:b.id, ref:contractRef(b), agency:db.agency.name, agencyPhone:db.agency.phone, client:cl?.name, phone:cl?.phone, idDoc: cl?.cin ? `CIN ${cl.cin}` : cl?.passport ? `Passeport ${cl.passport}` : "",
+    car:carName(c), plate:c?.plate, start:b.start, end:b.end, pickup:b.pickup, days:daysBetween(b.start, b.end), price:b.pricePerDay, extras:b.extras, total:b.total, paid:b.paid, deposit:b.deposit };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(C)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return new URL(`../sign/#d=${b64}`, location.href).href;
+}
+function signDrawer(id){
+  const b = db.bookings.find(x => x.id === id), cl = clientById(b.clientId), link = signLink(b);
+  const msg = `Bonjour ${cl?.name?.split(" ")[0]}, voici votre contrat de location ${carName(carById(b.carId))} (${fmtD(b.start)} → ${fmtD(b.end)}). Merci de le lire et de le signer ici : ${link}`;
+  openDrawer("Envoyer pour signature", `
+    <div class="box"><b style="color:var(--ivory)">${esc(cl?.name)}</b><div class="muted num">${esc(cl?.phone)} · contrat ${contractRef(b)}</div></div>
+    <ol style="padding-left:20px;display:grid;gap:8px;color:var(--text);font-size:.92rem">
+      <li>Le client reçoit le lien sur WhatsApp et lit le contrat sur son téléphone.</li>
+      <li>Il écrit son nom, signe avec le doigt et accepte les conditions.</li>
+      <li>Son téléphone crée le contrat signé (PDF) et le renvoie à l'agence sur WhatsApp.</li>
+    </ol>
+    <div class="muted" style="font-size:.82rem">Démo sans serveur : si le lien est ouvert dans ce navigateur, la signature revient ici toute seule. Sinon, quand le client vous renvoie le PDF signé, appuyez sur « Marquer comme signé ».</div>
+    <div class="f"><label for="sgLink">Lien de signature</label><input class="input num" id="sgLink" readonly value="${esc(link)}"></div>`,
+    `<a class="btn btn-wa" id="sgWa" target="_blank" rel="noopener" href="${waLink(cl?.phone, msg)}">${IC.wa}Envoyer sur WhatsApp</a>
+     <button class="btn" id="sgCopy">Copier le lien</button>
+     <a class="btn" id="sgOpen" target="_blank" rel="noopener" href="${esc(link)}">Ouvrir (démo)</a>
+     <button class="btn btn-ghost" id="sgManual">Marquer comme signé</button>`);
+  const sent = () => { b.contract = { ...(b.contract || {}), sentAt: iso(new Date()) }; save(); };
+  $("#sgWa").onclick = () => { sent(); toast("Lien envoyé au client"); };
+  $("#sgOpen").onclick = sent;
+  $("#sgCopy").onclick = async () => { try { await navigator.clipboard.writeText(link); } catch(e){ $("#sgLink").select(); document.execCommand?.("copy"); } sent(); toast("Lien copié"); };
+  $("#sgManual").onclick = () => {
+    if (!confirm(`Confirmer que ${cl?.name} vous a renvoyé le contrat signé ?`)) return;
+    b.contract = { ...(b.contract || {}), signedAt: iso(new Date()), signer: cl?.name, method:"manual" };
+    refresh(); closeDrawer(); toast("Contrat marqué comme signé");
+  };
+}
+
 /* --- payments, refunds, deposit --- */
 function payForm(id, kind = "pay"){
   const b = db.bookings.find(x => x.id === id), refund = kind === "refund";
@@ -1800,6 +1862,10 @@ async function contractPDF(id){
   if (b.handover?.in) await hoBlock(b.handover.in, "État des lieux au retour", b.handover.out.damages);
   if (!b.handover?.out){ section("État des lieux"); para("À remplir au départ : kilométrage, carburant, photos, dégâts et signature du client."); }
 
+  if (b.contract?.signedAt){
+    section("Signature du contrat");
+    kv([["Signé le", fmtDT(b.contract.signedAt)], ["Par", b.contract.signer || "—"], ["Méthode", b.contract.method === "online" ? "En ligne (lien client)" : "PDF signé reçu"], ["Empreinte", b.contract.hash ? b.contract.hash.slice(0, 16) + "…" : "—"]]);
+  }
   section("Conditions générales");
   ["Le locataire doit avoir au moins 21 ans et un permis valide depuis au moins 2 ans.",
    "Le véhicule est rendu à la date, à l'heure et au lieu prévus, avec le même niveau de carburant. Chaque jour de retard est facturé au prix journalier; le carburant manquant est facturé " + FUEL_PRICE + " DH par 1/8 de réservoir.",
@@ -1810,12 +1876,12 @@ async function contractPDF(id){
   need(36); y += 6;
   doc.setDrawColor(200, 200, 205); doc.rect(M, y, 85, 28); doc.rect(W - M - 85, y, 85, 28);
   doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); ink(60, 60, 66); doc.text("Signature de l'agence", M + 3, y + 5); doc.text("Signature du client (lu et approuvé)", W - M - 82, y + 5);
-  const sg = b.handover?.out?.signature && await photoGet(b.handover.out.signature);
+  const sg = (b.contract?.sigId && await photoGet(b.contract.sigId)) || (b.handover?.out?.signature && await photoGet(b.handover.out.signature));
   if (sg){ try { doc.addImage(sg, "PNG", W - M - 70, y + 8, 54, 18); } catch(e){} }
 
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++){ doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); ink(140, 140, 148); doc.text(T(`${db.agency.name} · contrat ${ref}`), M, 291); doc.text(`Page ${i} / ${pages}`, W - M, 291, { align:"right" }); }
-  doc.save(`contrat-${ref}.pdf`);
+  doc.save(`contrat-${ref}${b.contract?.signedAt ? "-signe" : ""}.pdf`);
   toast("Contrat téléchargé");
 }
 function bindActs(root){
@@ -1826,7 +1892,7 @@ function bindActs(root){
       confirm: () => { const cf = conflicts(b.carId, b.start, b.end, b.id); if (cf.bk.length || cf.mt.length) { toast("Impossible : la voiture est déjà prise sur ces dates"); return; } b.status = "confirmed"; refresh(); closeDrawer(); toast("Réservation confirmée"); },
       pickup: () => pickupForm(id), return: () => returnForm(id), pay: () => payForm(id), refund: () => payForm(id, "refund"), extend: () => extendForm(id),
       edit: () => bookingForm(id), cancel: () => cancelBooking(id), pdf: () => contractPDF(id), handover: () => handoverView(id),
-      depin: () => depositForm(id, "in"), depout: () => depositForm(id, "out"),
+      depin: () => depositForm(id, "in"), depout: () => depositForm(id, "out"), sign: () => signDrawer(id),
     })[btn.dataset.act]();
   });
 }
@@ -2016,7 +2082,7 @@ function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on
 
 $("#newBooking").onclick = () => bookingForm(null);
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !== view && VIEWS.some(v => v.id === h)) { view = h; shell(); render(); } });
-addEventListener("storage", e => { if (e.key === INBOX_KEY && e.newValue) { pullInbox(); shell(); render(); } });
+addEventListener("storage", e => { if (e.key === INBOX_KEY && e.newValue) { pullInbox(); shell(); render(); } if (e.key === SIGNED_KEY && e.newValue) pullSigned(); });
 
 load();
 { const h = location.hash.slice(1); if (VIEWS.some(v => v.id === h)) view = h; }
