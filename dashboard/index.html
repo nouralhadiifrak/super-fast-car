@@ -412,6 +412,23 @@ body{font-size:15px}
 .sumline b{font-family:var(--ff-num);color:var(--ivory)}
 .sumline.total{border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-weight:700}
 
+/* ---------- search & filters ---------- */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.filters .f{min-width:150px}
+.filters .f label{font-size:.7rem}
+.filters .input{height:40px;border-radius:999px;padding:0 14px}
+.filters select.input{padding-right:36px}
+.filters .search{flex:1 1 260px}
+.filters .search .input{min-width:0;width:100%;padding-left:38px}
+.res-line{display:flex;align-items:center;gap:12px;font-size:.88rem;color:var(--muted)}
+.res-line b{color:var(--ivory);font-family:var(--ff-num)}
+.res-line .clear{background:none;border:0;color:var(--accent-2);font-weight:700;cursor:pointer;padding:6px 0}
+.gs-group{display:grid;gap:8px}
+.gs-group h4{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.plan-day.picked{background:rgba(225,38,45,.16)}
+.plan-cell.picked{background:rgba(225,38,45,.07)}
+mark{background:rgba(225,38,45,.35);color:inherit;border-radius:3px;padding:0 1px}
+
 /* ---------- mobile ---------- */
 .mnav{display:none}
 @media (max-width:1180px){
@@ -468,6 +485,11 @@ body{font-size:15px}
   .compare{grid-template-columns:1fr}
   .checks{grid-template-columns:1fr}
   .avail .f-row{grid-template-columns:minmax(0,1fr)}
+  .filters .f{flex:1 1 140px;min-width:0}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none}
+  .top .gs-btn span{display:none}
   .avail .f-row .btn{width:100%}
   .row{flex-wrap:wrap}
   .row .main-t{flex:1 1 calc(100% - 66px)}
@@ -509,6 +531,7 @@ body{font-size:15px}
       </div>
       <div class="top-right">
         <span class="demo-pill">Mode démo</span>
+        <button class="btn gs-btn" id="gsBtn" aria-label="Rechercher"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Rechercher</span></button>
         <button class="btn btn-primary" id="newBooking"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Réservation</span></button>
       </div>
     </header>
@@ -970,7 +993,17 @@ const VIEWS = [
   { id:"settings", t:"Paramètres",      ic:"gear",  m:"" },
 ];
 let view = "home";
-const ui = { avail:null, fleetFilter:"all", bkLimit:40, planStart: addDays(startOfDay(new Date()), -2), planDays: 14, bkFilter:"active", bkSearch:"", clSearch:"", finMonth: (()=>{ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })() };
+const ui = { bkCar:"", bkDay:"", bkSource:"", flSearch:"", flGear:"", flFuel:"", flDocs:"", clFilter:"all", clSort:"spent", exSearch:"", exCat:"", exCar:"", planSearch:"", planPick:"", avail:null, fleetFilter:"all", bkLimit:40, planStart: addDays(startOfDay(new Date()), -2), planDays: 14, bkFilter:"active", bkSearch:"", clSearch:"", finMonth: (()=>{ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })() };
+
+/* search box that re-renders the screen and keeps the cursor where it was */
+const searchBox = (id, value, ph) => `<label class="search">${IC.search}<input class="input" id="${id}" type="search" placeholder="${ph}" value="${esc(value)}" autocomplete="off"></label>`;
+function bindSearch(id, set){
+  const qi = $("#" + id); if (!qi) return;
+  qi.oninput = () => { set(qi.value); const pos = qi.selectionStart; render(); const n = $("#" + id); n.focus(); n.setSelectionRange(pos, pos); };
+}
+const norm = v => String(v ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const has = (hay, q) => norm(hay).includes(norm(q.trim()));
+const resLine = (n, label, active) => `<div class="res-line"><span><b>${n}</b> ${label}</span>${active ? `<button class="clear" id="clearF">Effacer les filtres</button>` : ""}</div>`;
 
 function shell(){
   const pend = db.bookings.filter(b => b.status === "pending").length;
@@ -1085,7 +1118,12 @@ function vPlanning(){
   const dayCells = Array.from({length:days}, (_, i) => addDays(start, i));
   const isWe = d => [0,6].includes(d.getDay());
   const pct = d => ((new Date(d) - start) / (end - start));
+  const planCars = db.cars.filter(c => !ui.planSearch || has(`${carName(c)} ${c.plate}`, ui.planSearch));
   $("#view").innerHTML = `
+  <div class="filters">
+    ${searchBox("plQ", ui.planSearch, "Filtrer les voitures : modèle, plaque…")}
+    <div class="f"><label for="plDay">Aller au</label><input class="input num" id="plDay" type="date" value="${ui.planPick}"></div>
+  </div>
   <div class="toolbar">
     <div class="seg"><button data-step="-1" aria-label="Période précédente">${IC.left.replace("<svg","<svg width='16' height='16' style='stroke:currentColor;fill:none;stroke-width:2'")}</button><button data-today>Aujourd'hui</button><button data-step="1" aria-label="Période suivante">${IC.right.replace("<svg","<svg width='16' height='16' style='stroke:currentColor;fill:none;stroke-width:2'")}</button></div>
     <strong class="num" style="font-size:.95rem">${fmtD(start)} – ${fmtDY(addDays(end,-1))}</strong>
@@ -1103,9 +1141,10 @@ function vPlanning(){
   </div>
   <div class="plan-wrap"><div class="plan" style="--days:${days}">
     <div class="plan-row plan-head"><div class="plan-car" style="min-height:0"><span class="muted" style="font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Voiture</span></div>
-      ${dayCells.map(d => `<div class="plan-day ${isWe(d)?"we":""} ${sameDay(d,t0)?"today":""}">${d.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}<b>${d.getDate()}</b></div>`).join("")}
+      ${dayCells.map(d => `<div class="plan-day ${isWe(d)?"we":""} ${sameDay(d,t0)?"today":""} ${ui.planPick && isoDate(d) === ui.planPick ? "picked" : ""}">${d.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}<b>${d.getDate()}</b></div>`).join("")}
     </div>
-    ${db.cars.map(c => {
+    ${planCars.length ? "" : `<div class="empty-box" style="margin:12px">Aucune voiture ne correspond.</div>`}
+    ${planCars.map(c => {
       const bks = db.bookings.filter(b => b.carId === c.id && live(b) && overlap(b.start, b.end, start, end));
       const mts = c.maintenance.filter(m => overlap(m.from, addDays(m.to,1), start, end));
       const bar = (s, e, cls, html, attrs) => {
@@ -1113,7 +1152,7 @@ function vPlanning(){
         return `<div class="bk ${cls}" ${attrs} style="left:calc(var(--carw) + (100% - var(--carw)) * ${l.toFixed(4)} + 2px);width:calc((100% - var(--carw)) * ${(r-l).toFixed(4)} - 4px)">${html}</div>`;
       };
       return `<div class="plan-row"><div class="plan-car" data-car="${c.id}" style="cursor:pointer"><img src="${esc(c.photo)}" alt="" loading="lazy"><div><b>${esc(c.model)}</b><span class="num">${esc(c.plate)}</span></div></div>
-        ${dayCells.map(d => `<div class="plan-cell ${isWe(d)?"we":""}" data-new="${c.id}|${isoDate(d)}" title="Réserver ${esc(carName(c))} le ${fmtD(d)}"></div>`).join("")}
+        ${dayCells.map(d => `<div class="plan-cell ${isWe(d)?"we":""} ${ui.planPick && isoDate(d) === ui.planPick ? "picked" : ""}" data-new="${c.id}|${isoDate(d)}" title="Réserver ${esc(carName(c))} le ${fmtD(d)}"></div>`).join("")}
         ${bks.map(b => { const cl = clientById(b.clientId); const cls = isLate(b) ? "late" : b.status;
           return bar(b.start, isLate(b) ? new Date() : b.end, cls, `<b>${esc(cl?.name || "")}</b><span>${fmtT(b.start)} → ${fmtD(b.end)} ${fmtT(b.end)}</span>`, `data-bk="${b.id}" title="${esc(cl?.name)} · ${BK_ST[b.status][0]}"`); }).join("")}
         ${mts.map(m => bar(m.from, addDays(m.to,1), "maint", `<b>Maintenance</b><span>${esc(m.reason)}</span>`, `data-car="${c.id}" title="Maintenance : ${esc(m.reason)}"`)).join("")}
@@ -1122,7 +1161,9 @@ function vPlanning(){
     ${ (new Date() >= start && new Date() < end) ? `<div class="plan-today" style="left:calc(var(--carw) + (100% - var(--carw)) * ${pct(new Date()).toFixed(4)})"></div>` : ""}
   </div></div>`;
   $$("[data-step]").forEach(b => b.onclick = () => { ui.planStart = addDays(ui.planStart, +b.dataset.step * Math.max(7, Math.round(days/2))); render(); });
-  $("[data-today]").onclick = () => { ui.planStart = addDays(startOfDay(new Date()), -2); render(); };
+  $("[data-today]").onclick = () => { ui.planStart = addDays(startOfDay(new Date()), -2); ui.planPick = ""; render(); };
+  bindSearch("plQ", v => { ui.planSearch = v; });
+  $("#plDay").onchange = e => { ui.planPick = e.target.value; if (ui.planPick) ui.planStart = addDays(new Date(ui.planPick + "T00:00"), -2); render(); };
   $$("[data-days]").forEach(b => b.onclick = () => { ui.planDays = +b.dataset.days; render(); });
   $$("[data-new]").forEach(c => c.onclick = () => { const [carId, d] = c.dataset.new.split("|"); bookingForm(null, { carId, date:d }); });
   bindCommon();
@@ -1137,23 +1178,40 @@ function vBookings(){
     : f === "late" ? isLate(b) : f === "unpaid" ? ["ongoing","completed"].includes(b.status) && due(b) > 0
     : f === "deposit" ? b.depositStatus === "held" : b.status === f;
   if (!F[ui.bkFilter]) ui.bkFilter = "active";
-  const q = ui.bkSearch.trim().toLowerCase();
+  const q = ui.bkSearch.trim();
+  const dayFrom = ui.bkDay ? new Date(ui.bkDay + "T00:00") : null, dayTo = dayFrom ? addDays(dayFrom, 1) : null;
+  // search + car + day + source; the status chips count within these filters
+  const base = db.bookings.filter(b => {
+    if (ui.bkCar && b.carId !== ui.bkCar) return false;
+    if (ui.bkSource && b.source !== ui.bkSource) return false;
+    if (dayFrom && !(b.status !== "cancelled" && overlap(b.start, b.end, dayFrom, dayTo))) return false;
+    if (!q) return true;
+    const c = carById(b.carId), cl = clientById(b.clientId);
+    return has(`${cl?.name} ${cl?.phone} ${cl?.cin} ${cl?.passport} ${carName(c)} ${c?.plate} ${contractRef(b)}`, q);
+  });
   const past = ["completed","all"].includes(ui.bkFilter);
-  const rows = db.bookings.filter(b => match(b, ui.bkFilter)).filter(b => {
-    if (!q) return true; const c = carById(b.carId), cl = clientById(b.clientId);
-    return [cl?.name, cl?.phone, carName(c), c?.plate].join(" ").toLowerCase().includes(q);
-  }).sort((a,b) => past ? new Date(b.start) - new Date(a.start) : new Date(a.start) - new Date(b.start));
+  const rows = base.filter(b => match(b, ui.bkFilter)).sort((a,b) => past ? new Date(b.start) - new Date(a.start) : new Date(a.start) - new Date(b.start));
+  const active = !!(q || ui.bkCar || ui.bkDay || ui.bkSource);
   $("#view").innerHTML = `
-  <div class="toolbar">
-    <div class="chips">${Object.entries(F).map(([k,v]) => `<button class="chip ${ui.bkFilter===k?"on":""}" data-f="${k}">${v} <b>${db.bookings.filter(b => match(b,k)).length}</b></button>`).join("")}</div>
-    <span class="grow"></span>
-    <label class="search">${IC.search}<input class="input" id="bkQ" placeholder="Chercher un client, une voiture…" value="${esc(ui.bkSearch)}"></label>
+  <div class="filters">
+    ${searchBox("bkQ", ui.bkSearch, "Client, téléphone, CIN, voiture, plaque, n° de contrat…")}
+    <div class="f"><label for="bkCar">Voiture</label><select class="input" id="bkCar"><option value="">Toutes les voitures</option>${db.cars.map(c => `<option value="${c.id}" ${ui.bkCar===c.id?"selected":""}>${esc(carName(c))} · ${esc(c.plate)}</option>`).join("")}</select></div>
+    <div class="f"><label for="bkDay">Le (jour précis)</label><input class="input num" id="bkDay" type="date" value="${ui.bkDay}"></div>
+    <div class="f"><label for="bkSrc">Source</label><select class="input" id="bkSrc"><option value="">Toutes</option>${["Agence","WhatsApp","Téléphone","Site web"].map(v => `<option ${ui.bkSource===v?"selected":""}>${v}</option>`).join("")}</select></div>
   </div>
-  <div class="items">${rows.length ? rows.slice(0, ui.bkLimit).map(bookingItem).join("") : `<div class="empty-box">Aucune réservation ici.</div>`}</div>
+  <div class="chips">${Object.entries(F).map(([k,v]) => `<button class="chip ${ui.bkFilter===k?"on":""}" data-f="${k}">${v} <b>${base.filter(b => match(b,k)).length}</b></button>`).join("")}</div>
+  ${resLine(rows.length, ui.bkDay ? `réservation(s) le ${fmtDY(dayFrom)}${ui.bkCar ? ` · ${esc(carName(carById(ui.bkCar)))}` : ""}` : "réservation(s)", active)}
+  <div class="items">${rows.length ? rows.slice(0, ui.bkLimit).map(bookingItem).join("") : `<div class="empty-box">Aucune réservation ne correspond.${ui.bkFilter !== "all" && base.length ? ` <button class="clear" id="toAll" style="background:none;border:0;color:var(--accent-2);font-weight:700;cursor:pointer">Voir toutes (${base.length})</button>` : ""}</div>`}</div>
   ${rows.length > ui.bkLimit ? `<div class="more-row"><button class="btn btn-lg" id="bkMore">Afficher plus (${rows.length - ui.bkLimit})</button></div>` : ""}`;
   $$("[data-f]").forEach(b => b.onclick = () => { ui.bkFilter = b.dataset.f; ui.bkLimit = 40; render(); });
   const more = $("#bkMore"); if (more) more.onclick = () => { ui.bkLimit += 40; render(); };
-  const qi = $("#bkQ"); qi.oninput = () => { ui.bkSearch = qi.value; const pos = qi.selectionStart; render(); const n = $("#bkQ"); n.focus(); n.setSelectionRange(pos,pos); };
+  const toAll = $("#toAll"); if (toAll) toAll.onclick = () => { ui.bkFilter = "all"; render(); };
+  bindSearch("bkQ", v => { ui.bkSearch = v; });
+  // a car or a past day usually means "who had it": show every status
+  $("#bkCar").onchange = e => { ui.bkCar = e.target.value; if (ui.bkCar && ui.bkFilter === "active") ui.bkFilter = "all"; ui.bkLimit = 40; render(); };
+  $("#bkDay").onchange = e => { ui.bkDay = e.target.value; if (ui.bkDay) ui.bkFilter = "all"; ui.bkLimit = 40; render(); };
+  $("#bkSrc").onchange = e => { ui.bkSource = e.target.value; render(); };
+  const clr = $("#clearF"); if (clr) clr.onclick = () => { Object.assign(ui, { bkSearch:"", bkCar:"", bkDay:"", bkSource:"", bkFilter:"active" }); render(); };
   bindCommon();
 }
 
@@ -1166,7 +1224,10 @@ function vFleet(){
   const A = ui.avail;                                   // { from, to } once the owner checks a period
   const t = new Date(); t.setHours(t.getHours() + 1, 0, 0, 0);
   const defFrom = A ? A.from : iso(t), defTo = A ? A.to : iso(addDays(t, 3));
-  let cars = db.cars.filter(c => A || ui.fleetFilter === "all" || carStatus(c) === ui.fleetFilter);
+  const carAlert = c => alerts().some(a => a.car === c.id);
+  const pass = c => (!ui.flSearch || has(`${carName(c)} ${c.plate} ${c.year}`, ui.flSearch)) && (!ui.flGear || c.gear === ui.flGear) && (!ui.flFuel || c.fuel === ui.flFuel) && (!ui.flDocs || carAlert(c));
+  let cars = db.cars.filter(pass).filter(c => A || ui.fleetFilter === "all" || carStatus(c) === ui.fleetFilter);
+  const flActive = !!(ui.flSearch || ui.flGear || ui.flFuel || ui.flDocs);
   const check = A ? Object.fromEntries(db.cars.map(c => [c.id, conflicts(c.id, A.from, A.to)])) : null;
   const isFree = c => !check[c.id].bk.length && !check[c.id].mt.length;
   if (A) cars = [...cars].sort((a, b) => isFree(b) - isFree(a) || a.price - b.price);
@@ -1185,10 +1246,17 @@ function vFleet(){
     </form>
     <div class="res" id="avRes">${A ? `<b>${nFree}</b> voiture(s) libre(s) sur ${db.cars.length} du <b>${fmtDT(A.from)}</b> au <b>${fmtDT(A.to)}</b> · ${days} jour(s)` : `<span class="muted">Choisissez les dates du client pour voir quelles voitures sont libres.</span>`}</div>
   </section>
+  <div class="filters">
+    ${searchBox("flQ", ui.flSearch, "Marque, modèle, plaque…")}
+    <div class="f"><label for="flGear">Boîte</label><select class="input" id="flGear"><option value="">Toutes</option>${["Manuelle","Automatique"].map(v => `<option ${ui.flGear===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div class="f"><label for="flFuel">Carburant</label><select class="input" id="flFuel"><option value="">Tous</option>${[...new Set(db.cars.map(c => c.fuel))].map(v => `<option ${ui.flFuel===v?"selected":""}>${esc(v)}</option>`).join("")}</select></div>
+    <div class="f"><label for="flDocs">Entretien & papiers</label><select class="input" id="flDocs"><option value="">Toutes les voitures</option><option value="1" ${ui.flDocs?"selected":""}>À surveiller seulement</option></select></div>
+  </div>
   ${A ? "" : `<div class="toolbar">
-    <div class="chips">${Object.entries(F).map(([k,v]) => `<button class="chip ${ui.fleetFilter===k?"on":""}" data-ff="${k}">${v} <b>${db.cars.filter(c => k==="all" || carStatus(c)===k).length}</b></button>`).join("")}</div>
+    <div class="chips">${Object.entries(F).map(([k,v]) => `<button class="chip ${ui.fleetFilter===k?"on":""}" data-ff="${k}">${v} <b>${db.cars.filter(pass).filter(c => k==="all" || carStatus(c)===k).length}</b></button>`).join("")}</div>
     <span class="grow"></span><button class="btn btn-lg" id="addCar">${IC.plus}Ajouter une voiture</button>
   </div>`}
+  ${flActive ? resLine(cars.length, "voiture(s)", true) : ""}
   <div class="cars">${cars.map(c => {
     const s = carStatus(c), nx = nextBooking(c), on = db.bookings.find(b => b.carId === c.id && b.status === "ongoing"), mt = carMaintNow(c);
     let line, extra = "", cls = "";
@@ -1222,6 +1290,11 @@ function vFleet(){
   $("#avF").onchange = () => { if (new Date($("#avT").value) <= new Date($("#avF").value)) $("#avT").value = iso(addDays(new Date($("#avF").value), 1)); };
   const clr = $("#avClear"); if (clr) clr.onclick = () => { ui.avail = null; render(); };
   $$("[data-ff]").forEach(b => b.onclick = () => { ui.fleetFilter = b.dataset.ff; render(); });
+  bindSearch("flQ", v => { ui.flSearch = v; });
+  $("#flGear").onchange = e => { ui.flGear = e.target.value; render(); };
+  $("#flFuel").onchange = e => { ui.flFuel = e.target.value; render(); };
+  $("#flDocs").onchange = e => { ui.flDocs = e.target.value; render(); };
+  const clrF = $("#clearF"); if (clrF) clrF.onclick = () => { Object.assign(ui, { flSearch:"", flGear:"", flFuel:"", flDocs:"" }); render(); };
   const add = $("#addCar"); if (add) add.onclick = () => carForm(null);
   $$("[data-bookcar]").forEach(b => b.onclick = e => { e.stopPropagation(); bookingForm(null, { carId:b.dataset.bookcar, start:A.from, end:A.to }); });
   bindCommon();
@@ -1291,18 +1364,32 @@ function carDetail(id){
    VIEW — CLIENTS
    ============================================================ */
 function vClients(){
-  const q = ui.clSearch.trim().toLowerCase();
-  const stats = c => { const bs = db.bookings.filter(b => b.clientId === c.id && live(b) && b.status !== "pending");
-    return { n: bs.length, spent: bs.reduce((s,b)=>s+b.paid,0), due: bs.reduce((s,b)=>s+due(b),0) }; };
-  const rows = db.clients.filter(c => !q || [c.name, c.phone, c.city, c.cin, c.passport].join(" ").toLowerCase().includes(q))
-    .map(c => ({ c, s: stats(c) })).sort((a,b) => b.s.spent - a.s.spent);
+  const q = ui.clSearch.trim();
+  const stats = c => { const all = db.bookings.filter(b => b.clientId === c.id), bs = all.filter(b => live(b) && b.status !== "pending");
+    const last = bs.sort((a, b) => new Date(b.start) - new Date(a.start))[0];
+    return { n: bs.length, spent: bs.reduce((s,b)=>s+b.paid,0), due: bs.filter(b => ["ongoing","completed"].includes(b.status)).reduce((s,b)=>s+due(b),0),
+      held: all.some(b => b.depositStatus === "held"), renting: all.some(b => b.status === "ongoing"), last: last ? last.start : "" }; };
+  const F = { all:"Tous", owes:"Doivent de l'argent", renting:"En location", held:"Caution en dépôt", black:"Liste noire" };
+  const fit = (c, s, f) => f === "all" || (f === "owes" && s.due > 0) || (f === "renting" && s.renting) || (f === "held" && s.held) || (f === "black" && c.blacklisted);
+  const searched = db.clients.filter(c => !q || has(`${c.name} ${c.phone} ${c.city} ${c.cin} ${c.passport} ${c.licence}`, q)).map(c => ({ c, s: stats(c) }));
+  const sorters = { spent:(a, b) => b.s.spent - a.s.spent, name:(a, b) => a.c.name.localeCompare(b.c.name), last:(a, b) => b.s.last.localeCompare(a.s.last), due:(a, b) => b.s.due - a.s.due };
+  const rows = searched.filter(r => fit(r.c, r.s, ui.clFilter)).sort(sorters[ui.clSort] || sorters.spent);
   $("#view").innerHTML = `
-  <div class="toolbar"><label class="search">${IC.search}<input class="input" id="clQ" placeholder="Nom, téléphone, CIN…" value="${esc(ui.clSearch)}"></label><span class="grow"></span><button class="btn btn-lg" id="addClient">${IC.plus}Nouveau client</button></div>
+  <div class="filters">
+    ${searchBox("clQ", ui.clSearch, "Nom, téléphone, ville, CIN, passeport, permis…")}
+    <div class="f"><label for="clSort">Trier par</label><select class="input" id="clSort">${[["spent","Plus gros clients"],["last","Dernière location"],["due","Reste dû"],["name","Nom (A → Z)"]].map(([k, v]) => `<option value="${k}" ${ui.clSort===k?"selected":""}>${v}</option>`).join("")}</select></div>
+    <button class="btn btn-lg" id="addClient">${IC.plus}Nouveau client</button>
+  </div>
+  <div class="chips">${Object.entries(F).map(([k, v]) => `<button class="chip ${ui.clFilter===k?"on":""}" data-cf="${k}">${v} <b>${searched.filter(r => fit(r.c, r.s, k)).length}</b></button>`).join("")}</div>
+  ${q || ui.clFilter !== "all" ? resLine(rows.length, "client(s)", true) : ""}
   <div class="items">${rows.map(({c, s}) => item({ attrs:`data-client="${c.id}"`, lead:`<span class="avatar">${initials(c.name)}</span>`, title: esc(c.name),
-      sub:`${esc(c.phone)}${c.city ? ` · ${esc(c.city)}` : ""}`,
-      right:`${c.blacklisted ? `<span class="st st-late">Liste noire</span>` : s.due ? `<span class="st st-pending">Doit ${dh(s.due)}</span>` : ""}<div class="it-amt">${dh(s.spent)}<small>${s.n} location(s)</small></div>` })).join("")
-    || `<div class="empty-box">Aucun client trouvé.</div>`}</div>`;
-  const qi = $("#clQ"); qi.oninput = () => { ui.clSearch = qi.value; const pos = qi.selectionStart; render(); const n = $("#clQ"); n.focus(); n.setSelectionRange(pos,pos); };
+      sub:`${esc(c.phone)}${c.city ? ` · ${esc(c.city)}` : ""}${s.last ? ` · dernière location ${fmtD(s.last)}` : ""}`,
+      right:`${c.blacklisted ? `<span class="st st-late">Liste noire</span>` : s.due ? `<span class="st st-pending">Doit ${dh(s.due)}</span>` : s.renting ? `<span class="st st-ongoing">En location</span>` : ""}<div class="it-amt">${dh(s.spent)}<small>${s.n} location(s)</small></div>` })).join("")
+    || `<div class="empty-box">Aucun client ne correspond.</div>`}</div>`;
+  bindSearch("clQ", v => { ui.clSearch = v; });
+  $("#clSort").onchange = e => { ui.clSort = e.target.value; render(); };
+  $$("[data-cf]").forEach(b => b.onclick = () => { ui.clFilter = b.dataset.cf; render(); });
+  const clr = $("#clearF"); if (clr) clr.onclick = () => { ui.clSearch = ""; ui.clFilter = "all"; render(); };
   $("#addClient").onclick = () => clientForm(null);
   bindCommon();
 }
@@ -1320,6 +1407,8 @@ function vFinance(){
   const refunds = db.bookings.reduce((s, b) => s + (b.payments || []).filter(p => p.kind === "refund" && inMonth(p.date)).reduce((t, p) => t + p.amount, 0), 0);
   const exps = db.expenses.filter(e => inMonth(e.date)).sort((a,b)=>b.date.localeCompare(a.date));
   const exp = exps.reduce((s,e)=>s+e.amount,0), profit = cash - exp;
+  const shown = exps.filter(e => (!ui.exCat || e.category === ui.exCat) && (!ui.exCar || (ui.exCar === "agency" ? !e.carId : e.carId === ui.exCar)) && (!ui.exSearch || has(`${e.category} ${e.note} ${e.carId ? carName(carById(e.carId)) : "Agence"}`, ui.exSearch)));
+  const exActive = !!(ui.exSearch || ui.exCat || ui.exCar);
   const months = Array.from({length:6}, (_, i) => { const [y,m] = k.split("-").map(Number); return monthKey(new Date(y, m-1-5+i, 1)); });
   const series = months.map(mk => { const [a, z] = monthRange(mk); return { k:mk, label: monthLabel(mk), v: Math.max(0, cashIn(a, z)) }; });
   const span = ui.profSpan || "6m";
@@ -1343,13 +1432,23 @@ function vFinance(){
     <div class="table-wrap prof" style="border:0"><table><thead><tr><th>Voiture</th><th class="r">Jours loués</th><th class="r">Occupation</th><th class="r">Revenus</th><th class="r">Dépenses</th><th class="r">Bénéfice</th><th class="r">Par jour loué</th></tr></thead>
     <tbody>${prof.map(r => `<tr class="click" data-car="${r.c.id}"><td><b style="color:var(--ivory);font-weight:600">${esc(carName(r.c))}</b><span class="sub num">${esc(r.c.plate)}</span></td><td class="r num">${r.days}</td><td class="r num">${r.occ} %</td><td class="r num">${dh(r.revenue)}</td><td class="r num">${dh(r.expenses)}</td><td class="r num ${r.profit < 0 ? "neg" : ""}">${dh(r.profit)}</td><td class="r num ${r.perDay < 0 ? "neg" : ""}">${dh(r.perDay)}</td></tr>`).join("")}</tbody></table></div>
   </section>
-  <section class="card"><div class="card-head"><h2 class="h-display">Dépenses · ${monthLabel(k,true)}</h2><div class="right"><span class="muted num">${dh(exp)}</span></div></div>
+  <section class="card"><div class="card-head"><h2 class="h-display">Dépenses · ${monthLabel(k,true)}</h2><div class="right"><span class="muted num">${dh(shown.reduce((s, e) => s + e.amount, 0))}</span></div></div>
+    <div class="filters" style="margin-bottom:12px">
+      ${searchBox("exQ", ui.exSearch, "Chercher une dépense…")}
+      <div class="f"><label for="exCat">Catégorie</label><select class="input" id="exCat"><option value="">Toutes</option>${[...new Set(db.expenses.map(e => e.category))].sort().map(v => `<option ${ui.exCat===v?"selected":""}>${esc(v)}</option>`).join("")}</select></div>
+      <div class="f"><label for="exCar">Voiture</label><select class="input" id="exCar"><option value="">Toutes</option><option value="agency" ${ui.exCar==="agency"?"selected":""}>Agence (général)</option>${db.cars.map(c => `<option value="${c.id}" ${ui.exCar===c.id?"selected":""}>${esc(carName(c))}</option>`).join("")}</select></div>
+    </div>
+    ${exActive ? resLine(shown.length, `dépense(s) sur ${exps.length}`, true) : ""}
     <div class="table-wrap" style="border:0"><table><thead><tr><th>Date</th><th>Catégorie</th><th>Voiture</th><th>Note</th><th class="r">Montant</th><th></th></tr></thead>
-    <tbody>${exps.map(e => `<tr><td class="num">${fmtD(e.date)}</td><td>${esc(e.category)}</td><td class="muted">${e.carId ? esc(carName(carById(e.carId))) : "Agence"}</td><td class="muted">${esc(e.note)}</td><td class="r num">${dh(e.amount)}</td><td class="r"><button class="btn btn-sm btn-ghost" data-delexp="${e.id}" title="Supprimer" aria-label="Supprimer la dépense">${IC.x}</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">Aucune dépense ce mois-ci.</td></tr>`}</tbody></table></div>
+    <tbody>${shown.map(e => `<tr><td class="num">${fmtD(e.date)}</td><td>${esc(e.category)}</td><td class="muted">${e.carId ? esc(carName(carById(e.carId))) : "Agence"}</td><td class="muted">${esc(e.note)}</td><td class="r num">${dh(e.amount)}</td><td class="r"><button class="btn btn-sm btn-ghost" data-delexp="${e.id}" title="Supprimer" aria-label="Supprimer la dépense">${IC.x}</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">${exActive ? "Aucune dépense ne correspond." : "Aucune dépense ce mois-ci."}</td></tr>`}</tbody></table></div>
   </section>`;
   $("#finM").onchange = e => { ui.finMonth = e.target.value; render(); };
   $("#addExp").onclick = () => expenseForm();
   $$("[data-span]").forEach(b => b.onclick = () => { ui.profSpan = b.dataset.span; render(); });
+  bindSearch("exQ", v => { ui.exSearch = v; });
+  $("#exCat").onchange = e => { ui.exCat = e.target.value; render(); };
+  $("#exCar").onchange = e => { ui.exCar = e.target.value; render(); };
+  const clrE = $("#clearF"); if (clrE) clrE.onclick = () => { Object.assign(ui, { exSearch:"", exCat:"", exCar:"" }); render(); };
   $$("[data-delexp]").forEach(b => b.onclick = () => { db.expenses = db.expenses.filter(e => e.id !== b.dataset.delexp); refresh(); toast("Dépense supprimée"); });
   bindChartTips();
   bindCommon();
@@ -2144,6 +2243,29 @@ let tt;
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2800); }
 
 $("#newBooking").onclick = () => bookingForm(null);
+$("#gsBtn").onclick = globalSearch;
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); globalSearch(); } });
+
+/* one search for everything: cars, clients, bookings (name, phone, plate, CIN, contract number) */
+function globalSearch(){
+  openDrawer("Rechercher", `
+    ${searchBox("gsQ", "", "Voiture, plaque, client, téléphone, CIN, n° de contrat…")}
+    <div id="gsRes" style="display:grid;gap:18px"><div class="muted">Tapez au moins 2 lettres.</div></div>`);
+  const qi = $("#gsQ"); setTimeout(() => qi.focus(), 50);
+  qi.oninput = () => {
+    const q = qi.value.trim(), box = $("#gsRes");
+    if (q.length < 2){ box.innerHTML = `<div class="muted">Tapez au moins 2 lettres.</div>`; return; }
+    const cars = db.cars.filter(c => has(`${carName(c)} ${c.plate}`, q));
+    const clients = db.clients.filter(c => has(`${c.name} ${c.phone} ${c.cin} ${c.passport} ${c.city}`, q));
+    const bks = db.bookings.filter(b => { const c = carById(b.carId), cl = clientById(b.clientId); return has(`${cl?.name} ${cl?.phone} ${cl?.cin} ${carName(c)} ${c?.plate} ${contractRef(b)}`, q); })
+      .sort((a, b) => new Date(b.start) - new Date(a.start)).slice(0, 15);
+    box.innerHTML = (cars.length ? `<div class="gs-group"><h4>Voitures · ${cars.length}</h4><div class="items">${cars.map(c => item({ attrs:`data-car="${c.id}"`, lead:`<img class="thumb" src="${esc(c.photo)}" alt="">`, title: esc(carName(c)), sub:`${esc(c.plate)} · ${c.price} DH / j`, right: stCar(carStatus(c)) })).join("")}</div></div>` : "")
+      + (clients.length ? `<div class="gs-group"><h4>Clients · ${clients.length}</h4><div class="items">${clients.slice(0, 10).map(c => item({ attrs:`data-client="${c.id}"`, lead:`<span class="avatar">${initials(c.name)}</span>`, title: esc(c.name), sub:`${esc(c.phone)}${c.cin ? ` · CIN ${esc(c.cin)}` : ""}` })).join("")}</div></div>` : "")
+      + (bks.length ? `<div class="gs-group"><h4>Réservations · ${bks.length}${bks.length === 15 ? "+" : ""}</h4><div class="items">${bks.map(bookingItem).join("")}</div></div>` : "")
+      || `<div class="empty-box">Aucun résultat pour « ${esc(q)} ».</div>`;
+    bindCommon(box);
+  };
+}
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !== view && VIEWS.some(v => v.id === h)) { view = h; shell(); render(); } });
 addEventListener("storage", e => { if (e.key === INBOX_KEY && e.newValue) { pullInbox(); shell(); render(); } if (e.key === SIGNED_KEY && e.newValue) pullSigned(); });
 
