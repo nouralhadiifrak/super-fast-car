@@ -1280,7 +1280,7 @@ function vFinance(){
   const exp = exps.reduce((s,e)=>s+e.amount,0), profit = cash - exp;
   const months = Array.from({length:6}, (_, i) => { const [y,m] = k.split("-").map(Number); return monthKey(new Date(y, m-1-5+i, 1)); });
   const series = months.map(mk => { const [a, z] = monthRange(mk); return { k:mk, label: monthLabel(mk), v: Math.max(0, cashIn(a, z)) }; });
-  const span = ui.profSpan || "month";
+  const span = ui.profSpan || "6m";
   const [p0, p1] = span === "month" ? [m0, m1] : [monthRange(months[0])[0], m1];
   const prof = db.cars.map(c => ({ c, ...carProfit(c, p0, p1) })).sort((a, b) => b.profit - a.profit);
   const allMonths = [...new Set([...db.bookings.map(b => b.start.slice(0,7)), ...db.expenses.map(e => e.date.slice(0,7))])].sort().reverse().filter(m => m <= monthKey(addDays(new Date(), 40)));
