@@ -77,6 +77,16 @@ label.f{display:grid;gap:6px;font-size:.74rem;font-weight:700;letter-spacing:.08
 </svg>
 
 <script>
+/* Supabase (project "super-fast-car"): only receives contract signatures. The publishable key is
+   meant to be public; the table can't be read directly, only through two functions that need the
+   contract's secret token, which exists only in the link sent to the client. */
+const SB_URL = "https://khrqcbrgcyuyardewykt.supabase.co";
+const SB_KEY = "sb_publishable_x-WAVFMZk06SlTY7k53ZGQ_8n5hBW-7";
+async function sbRpc(fn, args){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method:"POST", headers:{ apikey:SB_KEY, "Content-Type":"application/json" }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  return r.json();
+}
 const SIGNED_KEY = "sfc-dash-signed";
 const AGENCY_SIG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120">
   <g transform="rotate(-8 250 62)" fill="none" stroke="#c81e26" stroke-width="2.2" opacity=".85">
@@ -165,7 +175,7 @@ function render(){
     <label class="agree"><input type="checkbox" id="sOk"><span>J'ai lu le contrat et les conditions générales, et je les accepte.</span></label>
     <div class="err hidden" id="sErr"></div>
     <button class="btn btn-primary" id="sGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Signer le contrat</button>
-    <p class="small">La date, l'heure et une empreinte du contrat sont ajoutées à votre signature. Rien n'est envoyé tant que vous n'appuyez pas sur « Envoyer à l'agence ».</p></section>`;
+    <p class="small">La date, l'heure et une empreinte du contrat sont ajoutées à votre signature, qui est envoyée à ${esc(C.agency)} quand vous appuyez sur « Signer le contrat ».</p></section>`;
   const pad = sigPad($("#sPad"));
   $("#sClr").onclick = () => pad.clear();
   $("#sPad").addEventListener("pointerdown", () => $("#sErr").classList.add("hidden"));
@@ -180,9 +190,12 @@ function render(){
     const hash = await sha256(JSON.stringify({ ...C, conditions: CONDITIONS }));
     const signature = pad.data();
     try { const list = JSON.parse(localStorage.getItem(SIGNED_KEY) || "[]"); list.push({ id:C.id, ref:C.ref, signer:name, at, hash, signature }); localStorage.setItem(SIGNED_KEY, JSON.stringify(list)); } catch(e){}
+    // send the signature to the agency's dashboard (no message needed from the client)
+    let sent = false;
+    if (C.t){ try { await sbRpc("submit_contract_signature", { p_token:C.t, p_booking_id:C.id, p_ref:C.ref, p_signer:name, p_hash:hash, p_signature:signature }); sent = true; } catch(e){} }
     let pdf = null;
     try { pdf = await buildPDF(name, at, hash, signature); } catch(e){}
-    done(name, at, hash, pdf);
+    done(name, at, hash, pdf, sent);
   };
 }
 
@@ -219,7 +232,7 @@ async function buildPDF(name, at, hash, signature){
   return new File([doc.output("blob")], `contrat-${C.ref}-signe.pdf`, { type:"application/pdf" });
 }
 
-function done(name, at, hash, pdf){
+function done(name, at, hash, pdf, sent){
   const wa = `https://wa.me/${String(C.agencyPhone).replace(/\D/g, "")}?text=${encodeURIComponent(`Bonjour ${C.agency}, j'ai signé le contrat ${C.ref} (${C.car}, du ${new Date(C.start).toLocaleDateString("fr-FR")} au ${new Date(C.end).toLocaleDateString("fr-FR")}) le ${fmtDT(at)}. Empreinte : ${hash.slice(0, 12)}.`)}`;
   const canShare = pdf && navigator.canShare && navigator.canShare({ files:[pdf] });
   $("#content").innerHTML = `
@@ -227,8 +240,9 @@ function done(name, at, hash, pdf){
     <span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
     <h1>Contrat signé</h1>
     <p class="lead">Merci ${esc(name.split(" ")[0])}. Signé le ${fmtDT(at)}.</p>
-    <p class="small">Dernière étape : envoyez le contrat signé à l'agence.</p>
-    ${canShare ? `<button class="btn btn-wa" id="share">Envoyer le contrat signé à l'agence</button>` : `<a class="btn btn-wa" id="waLink" href="${wa}" target="_blank" rel="noopener">Prévenir l'agence sur WhatsApp</a>`}
+    ${sent ? `<p class="small" style="color:var(--ok);font-weight:700">L'agence a bien reçu votre signature. Vous n'avez rien d'autre à faire.</p>`
+      : `<p class="small">Dernière étape : envoyez le contrat signé à l'agence.</p>`}
+    ${sent ? "" : canShare ? `<button class="btn btn-wa" id="share">Envoyer le contrat signé à l'agence</button>` : `<a class="btn btn-wa" id="waLink" href="${wa}" target="_blank" rel="noopener">Prévenir l'agence sur WhatsApp</a>`}
     ${pdf ? `<button class="btn" id="dl">Télécharger mon contrat (PDF)</button>` : `<p class="small">Le PDF n'a pas pu être créé (connexion ?). Votre signature est tout de même enregistrée.</p>`}
   </section>`;
   if (pdf) $("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(pdf); a.download = pdf.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };

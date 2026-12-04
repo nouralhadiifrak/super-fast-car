@@ -580,6 +580,16 @@ const AGENCY_SIG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320
   <path d="M14 78c10-30 22-52 30-48 9 5-8 50-2 56 7 7 18-36 26-34 7 2-2 26 4 28 6 2 13-22 20-20 6 2 1 18 7 19 8 1 16-25 26-24 9 1 3 22 10 23 9 1 20-18 30-26 9-6 16-5 14 3-3 12-24 20-24 30 0 8 22 2 44-8" fill="none" stroke="#1f3a93" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M24 96c50-6 110-8 168-4" fill="none" stroke="#1f3a93" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
+/* Supabase (project "super-fast-car"): only receives contract signatures. The publishable key is
+   meant to be public; the table can't be read directly, only through two functions that need the
+   contract's secret token, which exists only in the link sent to the client. */
+const SB_URL = "https://khrqcbrgcyuyardewykt.supabase.co";
+const SB_KEY = "sb_publishable_x-WAVFMZk06SlTY7k53ZGQ_8n5hBW-7";
+async function sbRpc(fn, args){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method:"POST", headers:{ apikey:SB_KEY, "Content-Type":"application/json" }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  return r.json();
+}
 const SIGNED_KEY = "sfc-dash-signed";    // filled by /sign when the client signs in this browser
 const INBOX_KEY = "sfc-dash-inbox";      // filled by the public site's booking form
 const DAY = 864e5;
@@ -743,6 +753,7 @@ function load(){
   if (!db || db.v !== DATA_VERSION) { db = seed(); save(); photoClear(); }
   pullInbox();
   pullSigned();
+  syncRemoteSignatures();
 }
 function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch(e){} }
 
@@ -763,6 +774,27 @@ async function pullSigned(){
   if ($("#drawer").classList.contains("on")) closeDrawer();
   toast(`${n} contrat(s) signé(s) en ligne`);
 }
+
+/* signatures done on the client's own phone: ask Supabase for the links still waiting */
+let syncing = false;
+async function syncRemoteSignatures(){
+  const waiting = db.bookings.filter(b => b.contract?.token && !b.contract?.signedAt && b.status !== "cancelled");
+  if (!waiting.length || syncing) return;
+  syncing = true;
+  try {
+    const rows = await sbRpc("get_contract_signatures", { p_tokens: waiting.map(b => b.contract.token) });
+    let n = 0;
+    for (const r of rows){
+      const b = waiting.find(x => x.contract.token === r.token); if (!b) continue;
+      const sigId = await photoPut(r.signature).catch(() => null);
+      b.contract = { ...b.contract, signedAt:r.signed_at, signer:r.signer, hash:r.hash, sigId, method:"online" }; n++;
+    }
+    if (n){ save(); shell(); if (!$("#drawer").classList.contains("on")) render(); toast(`${n} contrat(s) signé(s) en ligne par le client`); }
+  } catch(e){ /* offline: try again later */ }
+  syncing = false;
+}
+setInterval(() => { if (!document.hidden) syncRemoteSignatures(); }, 30000);
+addEventListener("visibilitychange", () => { if (!document.hidden) syncRemoteSignatures(); });
 
 /* bookings sent from the public website (same browser) arrive as "pending" */
 function pullInbox(){
@@ -1625,7 +1657,7 @@ function bookingDetail(id){
       ${b.contract?.signedAt ? `<div class="sumline"><span><span class="st st-available">Signé</span></span><b>${fmtDT(b.contract.signedAt)}</b></div>
         <div class="muted" style="font-size:.82rem">${b.contract.method === "online" ? `Signé en ligne par ${esc(b.contract.signer)}${b.contract.hash ? ` · empreinte ${b.contract.hash.slice(0, 12)}` : ""}` : b.contract.method === "agency" ? `Signé à l'agence par ${esc(b.contract.signer)}` : `Marqué comme signé (PDF reçu du client)`}</div>`
       : `<div class="sumline"><span><span class="st st-pending">Pas encore signé</span></span><b>${b.contract?.sentAt ? `lien envoyé le ${fmtD(b.contract.sentAt)}` : ""}</b></div>
-        <div class="muted" style="font-size:.82rem">Envoyez le contrat au client : il le signe en ligne depuis son téléphone, avant de venir.</div>`}
+        <div class="muted" style="font-size:.82rem">${b.contract?.sentAt ? "En attente de la signature du client : elle apparaîtra ici automatiquement." : "Envoyez le contrat au client : il le signe en ligne depuis son téléphone, avant de venir."}</div>`}
       <div class="toolbar" style="margin-top:10px">${!b.contract?.signedAt ? `<button class="btn btn-sm btn-primary" data-act="sign" data-id="${b.id}">Envoyer pour signature</button>` : ""}<button class="btn btn-sm" data-act="pdf" data-id="${b.id}">${IC.doc}Contrat PDF</button></div></div>` : ""}
     <div class="box"><h4>État des lieux</h4>
       ${o ? hoLine(o, "Départ") : `<div class="muted" style="font-size:.88rem">Fait au moment du départ : kilométrage, carburant, photos, dégâts et signature du client.</div>`}
@@ -1898,8 +1930,9 @@ function handoverView(id){
 const contractRef = b => "SFC-" + b.id.slice(2).toUpperCase();
 function signLink(b){
   const c = carById(b.carId), cl = clientById(b.clientId);
+  if (!b.contract?.token){ b.contract = { ...(b.contract || {}), token: crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, ch => (ch ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> ch / 4).toString(16)) }; save(); }
   const C = { id:b.id, ref:contractRef(b), agency:db.agency.name, agencyPhone:db.agency.phone, client:cl?.name, phone:cl?.phone, idDoc: cl?.cin ? `CIN ${cl.cin}` : cl?.passport ? `Passeport ${cl.passport}` : "",
-    car:carName(c), plate:c?.plate, start:b.start, end:b.end, pickup:b.pickup, days:daysBetween(b.start, b.end), price:b.pricePerDay, extras:b.extras, total:b.total, paid:b.paid, deposit:b.deposit };
+    car:carName(c), plate:c?.plate, start:b.start, end:b.end, pickup:b.pickup, days:daysBetween(b.start, b.end), price:b.pricePerDay, extras:b.extras, total:b.total, paid:b.paid, deposit:b.deposit, t:b.contract.token };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(C)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return new URL(`../sign/#d=${b64}`, location.href).href;
 }
@@ -1911,9 +1944,9 @@ function signDrawer(id){
     <ol style="padding-left:20px;display:grid;gap:8px;color:var(--text);font-size:.92rem">
       <li>Le client reçoit le lien sur WhatsApp et lit le contrat sur son téléphone.</li>
       <li>Il écrit son nom, signe avec le doigt et accepte les conditions.</li>
-      <li>Son téléphone crée le contrat signé (PDF) et le renvoie à l'agence sur WhatsApp.</li>
+      <li>La signature arrive ici toute seule, et le contrat passe à « Signé » avec sa signature dans le PDF. Le client n'a rien à vous renvoyer.</li>
     </ol>
-    <div class="muted" style="font-size:.82rem">Démo sans serveur : si le lien est ouvert dans ce navigateur, la signature revient ici toute seule. Sinon, quand le client vous renvoie le PDF signé, appuyez sur « Marquer comme signé ».</div>
+    <div class="muted" style="font-size:.82rem">Le tableau de bord vérifie les nouvelles signatures à l'ouverture, toutes les 30 secondes et quand vous revenez sur l'onglet.</div>
     <div class="f"><label for="sgLink">Lien de signature</label><input class="input num" id="sgLink" readonly value="${esc(link)}"></div>`,
     `<a class="btn btn-wa" id="sgWa" target="_blank" rel="noopener" href="${waLink(cl?.phone, msg)}">${IC.wa}Envoyer sur WhatsApp</a>
      <button class="btn" id="sgCopy">Copier le lien</button>
