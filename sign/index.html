@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Signer le contrat — Super Fast Car</title>
+<meta name="theme-color" content="#100e0b">
+<link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Oswald:wght@700&family=Manrope:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Client-side contract signing. The contract travels in the link (#d=…), nothing is sent to a server. */
+:root{
+  --bg:#100e0b; --panel:#17151a; --panel-2:#1e1c22; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
+  --accent:#e1262d; --accent-2:#ff6b70; --accent-grad:linear-gradient(135deg,#ff5459 0%,#e1262d 45%,#a3121a 100%);
+  --ivory:#f4f4f5; --text:#e9e9ec; --muted:#9b9ba3; --ok:#3cc796;
+  --ff-display:"DM Serif Display",Georgia,serif; --ff-body:"Manrope",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --ff-num:"Montserrat","Manrope",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--ff-body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px;display:grid;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:6px}
+.logo{width:150px;color:var(--ivory)}
+.logo svg{display:block;width:100%;height:auto;overflow:visible}
+.ref{font-family:var(--ff-num);font-size:.8rem;color:var(--muted);text-align:right}
+h1{font-family:var(--ff-display);font-weight:400;font-size:2rem;color:var(--ivory);line-height:1.1}
+.lead{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:.95rem}
+.kv dt{color:var(--muted)}
+.kv dd{color:var(--ivory);text-align:right;font-weight:600}
+.num{font-family:var(--ff-num);font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.total b{font-family:var(--ff-num);font-size:1.5rem;color:var(--ivory)}
+ol{padding-left:20px;display:grid;gap:8px;font-size:.9rem;color:#c9c9cf}
+label.f{display:grid;gap:6px;font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b9b9c0}
+.input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line-2);background:#0f0e12;padding:0 14px;font-size:1rem;color:var(--ivory);letter-spacing:0;text-transform:none;font-weight:500}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(225,38,45,.2)}
+.sig{position:relative;border-radius:12px;border:1px solid var(--line-2);background:#f4f4f5;height:190px;touch-action:none;overflow:hidden;margin-top:6px}
+.sig canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:#9a9aa2;font-weight:600;pointer-events:none}
+.sig.signed .ph{display:none}
+.sig .clr{position:absolute;right:8px;top:8px;height:32px;padding:0 12px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;font-size:.8rem;font-weight:600;cursor:pointer}
+.agree{display:flex;gap:12px;align-items:flex-start;font-size:.92rem;cursor:pointer}
+.agree input{width:22px;height:22px;margin-top:1px;accent-color:var(--accent);flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 22px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel-2);cursor:pointer;font-weight:700;font-size:1rem;text-decoration:none;width:100%}
+.btn svg{width:20px;height:20px;flex:none}
+.btn-primary{background:var(--accent-grad);border-color:transparent;color:#fff}
+.btn-wa{background:#1d8f4e;border-color:transparent;color:#fff}
+.btn:disabled{opacity:.6;cursor:wait}
+.err{color:#ff8a8e;font-size:.9rem;background:rgba(225,38,45,.1);border:1px solid rgba(225,38,45,.35);border-radius:12px;padding:12px 14px}
+.done{text-align:center;display:grid;gap:12px;justify-items:center}
+.done .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(25,158,112,.15);color:var(--ok)}
+.done .ic svg{width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.small{font-size:.8rem;color:var(--muted)}
+.hidden{display:none !important}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+  <header><span class="logo"><svg viewBox="0 0 300 96" aria-label="Super Fast Car"><use href="#logo"/></svg></span><span class="ref num" id="ref"></span></header>
+  <div id="content"></div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 300 96">
+    <path d="M14 58C40 44 74 38 104 35 122 21 148 12 180 12c26 0 52 10 74 22 14 2 26 6 34 11-9-3-21-5-34-6C232 27 206 18 180 18c-28 0-52 8-70 22-34 3-68 9-96 18z" fill="#e1262d"/>
+    <path d="M122 36c16-10 36-16 58-16 18 0 34 5 48 13-30-2-72-1-106 3z" fill="#e1262d"/>
+    <text x="150" y="90" text-anchor="middle" font-family="Oswald,'Arial Narrow',Impact,sans-serif" font-weight="700" font-size="44" textLength="262" lengthAdjust="spacingAndGlyphs" fill="currentColor" transform="skewX(-8) translate(12 0)">SUPER FAST CAR</text>
+  </symbol>
+</svg>
+
+<script>
+const SIGNED_KEY = "sfc-dash-signed";     // read by the dashboard when it is open in the same browser
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dh = n => `${Math.round(+n || 0).toLocaleString("fr-FR")} DH`;
+const fmtDT = d => new Date(d).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" }) + " à " + new Date(d).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" });
+const CONDITIONS = [
+  "Le locataire doit avoir au moins 21 ans et un permis valide depuis au moins 2 ans.",
+  "Le véhicule est rendu à la date, à l'heure et au lieu prévus, avec le même niveau de carburant. Chaque jour de retard est facturé au prix journalier ; le carburant manquant est facturé 80 DH par 1/8 de réservoir.",
+  "La caution est rendue au retour du véhicule dans l'état constaté au départ. Les dégâts nouveaux, le carburant manquant et les sommes restant dues peuvent être retenus sur la caution.",
+  "Le véhicule ne peut être conduit que par le locataire et les conducteurs déclarés. Les amendes et infractions pendant la location sont à la charge du locataire.",
+  "En cas d'accident ou de panne, le locataire prévient l'agence immédiatement.",
+  "Un état des lieux (kilométrage, carburant, photos, dégâts) est signé au départ et au retour du véhicule.",
+];
+
+/* contract from the link: #d=<base64url JSON> */
+function readContract(){
+  try {
+    const raw = new URLSearchParams(location.hash.slice(1)).get("d");
+    const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(decodeURIComponent(escape(atob(b64))));
+  } catch(e){ return null; }
+}
+async function sha256(text){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function sigPad(cv){
+  const ctx = cv.getContext("2d"), dpr = Math.max(1, devicePixelRatio || 1), r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.scale(dpr, dpr);
+  Object.assign(ctx, { lineWidth:2.6, lineCap:"round", lineJoin:"round", strokeStyle:"#111" });
+  let down = false, empty = true, last = null;
+  const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { down = true; last = pos(e); cv.setPointerCapture?.(e.pointerId); e.preventDefault(); };
+  cv.onpointermove = e => { if (!down) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p; if (empty){ empty = false; cv.parentElement.classList.add("signed"); } };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+  return { isEmpty: () => empty, data: () => cv.toDataURL("image/png"), clear: () => { ctx.clearRect(0, 0, cv.width, cv.height); empty = true; cv.parentElement.classList.remove("signed"); } };
+}
+let _jspdf;
+function loadJsPDF(){
+  return _jspdf ||= new Promise((res, rej) => {
+    const sc = document.createElement("script");
+    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    sc.onload = () => res(window.jspdf.jsPDF); sc.onerror = () => { _jspdf = null; rej(new Error("jsPDF")); };
+    document.head.appendChild(sc);
+  });
+}
+
+const C = readContract();
+if (!C || !C.ref){
+  $("#content").innerHTML = `<div class="card"><h1>Lien incomplet</h1><p class="lead" style="margin-top:8px">Ce lien de signature n'est pas valide. Demandez à l'agence de vous le renvoyer.</p></div>`;
+} else {
+  $("#ref").textContent = `Contrat ${C.ref}`;
+  render();
+}
+
+function render(){
+  $("#content").innerHTML = `
+  <section style="display:grid;gap:6px"><h1>Votre contrat de location</h1><p class="lead">Bonjour ${esc(C.client.split(" ")[0])}, relisez le contrat puis signez en bas de la page.</p></section>
+  <section class="card"><h2>Location</h2><dl class="kv">
+    <dt>Voiture</dt><dd>${esc(C.car)}</dd><dt>Immatriculation</dt><dd class="num">${esc(C.plate)}</dd>
+    <dt>Départ</dt><dd>${fmtDT(C.start)}</dd><dt>Retour</dt><dd>${fmtDT(C.end)}</dd>
+    <dt>Lieu de remise</dt><dd>${esc(C.pickup)}</dd><dt>Durée</dt><dd>${C.days} jour(s)</dd></dl>
+    <div class="total"><span class="lead">${C.days} j × ${dh(C.price)}${C.extras ? ` + ${dh(C.extras)} de frais` : ""}</span><b>${dh(C.total)}</b></div>
+    <dl class="kv" style="margin-top:10px"><dt>Déjà payé</dt><dd class="num">${dh(C.paid)}</dd><dt>Reste à payer</dt><dd class="num">${dh(Math.max(0, C.total - C.paid))}</dd><dt>Caution (rendue au retour)</dt><dd class="num">${dh(C.deposit)}</dd></dl></section>
+  <section class="card"><h2>Locataire</h2><dl class="kv"><dt>Nom</dt><dd>${esc(C.client)}</dd><dt>Téléphone</dt><dd class="num">${esc(C.phone)}</dd>${C.idDoc ? `<dt>Pièce d'identité</dt><dd class="num">${esc(C.idDoc)}</dd>` : ""}</dl></section>
+  <section class="card"><h2>Conditions générales</h2><ol>${CONDITIONS.map(t => `<li>${esc(t)}</li>`).join("")}</ol></section>
+  <section class="card" style="display:grid;gap:14px"><h2 style="margin:0">Signature</h2>
+    <label class="f">Votre nom complet<input class="input" id="sName" autocomplete="name" value="${esc(C.client)}"></label>
+    <div><div class="sig"><canvas id="sPad"></canvas><span class="ph">Signez ici avec le doigt</span><button type="button" class="clr" id="sClr">Effacer</button></div></div>
+    <label class="agree"><input type="checkbox" id="sOk"><span>J'ai lu le contrat et les conditions générales, et je les accepte.</span></label>
+    <div class="err hidden" id="sErr"></div>
+    <button class="btn btn-primary" id="sGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Signer le contrat</button>
+    <p class="small">La date, l'heure et une empreinte du contrat sont ajoutées à votre signature. Rien n'est envoyé tant que vous n'appuyez pas sur « Envoyer à l'agence ».</p></section>`;
+  const pad = sigPad($("#sPad"));
+  $("#sClr").onclick = () => pad.clear();
+  $("#sPad").addEventListener("pointerdown", () => $("#sErr").classList.add("hidden"));
+  $("#sGo").onclick = async () => {
+    const err = m => { const e = $("#sErr"); e.textContent = m; e.classList.remove("hidden"); };
+    const name = $("#sName").value.trim();
+    if (name.length < 2) return err("Indiquez votre nom complet.");
+    if (pad.isEmpty()) return err("Signez dans le cadre avant de valider.");
+    if (!$("#sOk").checked) return err("Cochez la case pour accepter le contrat.");
+    $("#sGo").disabled = true; $("#sGo").textContent = "Signature en cours…";
+    const at = new Date().toISOString();
+    const hash = await sha256(JSON.stringify({ ...C, conditions: CONDITIONS }));
+    const signature = pad.data();
+    try { const list = JSON.parse(localStorage.getItem(SIGNED_KEY) || "[]"); list.push({ id:C.id, ref:C.ref, signer:name, at, hash, signature }); localStorage.setItem(SIGNED_KEY, JSON.stringify(list)); } catch(e){}
+    let pdf = null;
+    try { pdf = await buildPDF(name, at, hash, signature); } catch(e){}
+    done(name, at, hash, pdf);
+  };
+}
+
+async function buildPDF(name, at, hash, signature){
+  const jsPDF = await loadJsPDF();
+  const T = v => String(v ?? "").replace(/[  ]/g, " ").replace(/[^\x00-\xFF—–’…€]/g, "");
+  const doc = new jsPDF({ unit:"mm", format:"a4" }), W = 210, M = 16;
+  let y = 16;
+  const line = (k, v) => { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(110,110,118); doc.text(T(k), M, y); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(20,20,24); doc.text(T(v), M + 48, y, { maxWidth: W - 2*M - 48 }); y += 6.5; };
+  const title = t => { y += 3; doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(225,38,45); doc.text(T(t).toUpperCase(), M, y); doc.setDrawColor(225,225,228); doc.line(M, y + 1.8, W - M, y + 1.8); y += 7.5; };
+  doc.setFillColor(225,38,45); doc.rect(0, 0, W, 3, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(19); doc.setTextColor(20,20,24); doc.text(T(C.agency), M, y + 5);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(110,110,118); doc.text(T(`${C.agencyPhone} · Casablanca`), M, y + 10.5);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(20,20,24); doc.text("CONTRAT DE LOCATION", W - M, y + 4, { align:"right" });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(110,110,118); doc.text(T(`N° ${C.ref}`), W - M, y + 9.5, { align:"right" });
+  y += 20;
+  title("Locataire"); line("Nom", C.client); line("Téléphone", C.phone); if (C.idDoc) line("Pièce d'identité", C.idDoc);
+  title("Location"); line("Voiture", `${C.car} · ${C.plate}`); line("Départ", fmtDT(C.start)); line("Retour", fmtDT(C.end)); line("Lieu de remise", C.pickup);
+  line("Prix", `${C.days} j × ${dh(C.price)}${C.extras ? ` + ${dh(C.extras)}` : ""} = ${dh(C.total)}`); line("Déjà payé", dh(C.paid)); line("Caution", dh(C.deposit));
+  title("Conditions générales");
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.8); doc.setTextColor(60,60,66);
+  CONDITIONS.forEach((t, i) => doc.splitTextToSize(T(`${i + 1}. ${t}`), W - 2*M).forEach(l => { doc.text(l, M, y); y += 4.4; }));
+  title("Signature électronique du client");
+  doc.setDrawColor(200,200,205); doc.rect(M, y, 90, 34);
+  doc.addImage(signature, "PNG", M + 3, y + 2, 84, 30);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(20,20,24);
+  doc.text(T(`Signé par ${name}`), M + 96, y + 6); doc.text(T(`le ${fmtDT(at)}`), M + 96, y + 12);
+  doc.text(T("Lu et approuvé, conditions acceptées."), M + 96, y + 18);
+  doc.setFontSize(7.5); doc.setTextColor(110,110,118); doc.text(T("Empreinte du contrat (SHA-256) :"), M + 96, y + 25); doc.text(hash.slice(0, 32), M + 96, y + 29); doc.text(hash.slice(32), M + 96, y + 33);
+  y += 42;
+  doc.setFontSize(7.5); doc.setTextColor(140,140,148); doc.text(T(`Signé en ligne depuis le lien envoyé par ${C.agency}.`), M, 290);
+  return new File([doc.output("blob")], `contrat-${C.ref}-signe.pdf`, { type:"application/pdf" });
+}
+
+function done(name, at, hash, pdf){
+  const wa = `https://wa.me/${String(C.agencyPhone).replace(/\D/g, "")}?text=${encodeURIComponent(`Bonjour ${C.agency}, j'ai signé le contrat ${C.ref} (${C.car}, du ${new Date(C.start).toLocaleDateString("fr-FR")} au ${new Date(C.end).toLocaleDateString("fr-FR")}) le ${fmtDT(at)}. Empreinte : ${hash.slice(0, 12)}.`)}`;
+  const canShare = pdf && navigator.canShare && navigator.canShare({ files:[pdf] });
+  $("#content").innerHTML = `
+  <section class="card done">
+    <span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+    <h1>Contrat signé</h1>
+    <p class="lead">Merci ${esc(name.split(" ")[0])}. Signé le ${fmtDT(at)}.</p>
+    <p class="small">Dernière étape : envoyez le contrat signé à l'agence.</p>
+    ${canShare ? `<button class="btn btn-wa" id="share">Envoyer le contrat signé à l'agence</button>` : `<a class="btn btn-wa" id="waLink" href="${wa}" target="_blank" rel="noopener">Prévenir l'agence sur WhatsApp</a>`}
+    ${pdf ? `<button class="btn" id="dl">Télécharger mon contrat (PDF)</button>` : `<p class="small">Le PDF n'a pas pu être créé (connexion ?). Votre signature est tout de même enregistrée.</p>`}
+  </section>`;
+  if (pdf) $("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(pdf); a.download = pdf.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  if (canShare) $("#share").onclick = async () => {
+    try { await navigator.share({ files:[pdf], title:`Contrat ${C.ref}`, text:`Contrat ${C.ref} signé par ${name}` }); }
+    catch(e){ if (e.name !== "AbortError") location.href = wa; }
+  };
+}
+</script>
+</body>
+</html>
