@@ -238,15 +238,19 @@ details.tbl summary{cursor:pointer;color:var(--muted);font-size:.82rem;margin-to
 details.tbl table{margin-top:8px}
 
 /* ---------- drawer / modal ---------- */
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
-.overlay.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#141217;border-left:1px solid var(--line-2);z-index:70;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
-.drawer.on{transform:none}
-.dr-head{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
-.dr-head h3{font-size:1.4rem}
-.dr-head .x{margin-left:auto}
-.dr-body{padding:20px 22px;overflow-y:auto;flex:1;display:grid;gap:16px;align-content:start}
-.dr-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.overlay{display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;left:var(--side);background:var(--bg);z-index:70;display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility 0s .2s}
+.drawer.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
+.dr-head{display:flex;align-items:center;gap:14px;padding:14px 28px;border-bottom:1px solid var(--line);background:rgba(16,14,11,.92)}
+.dr-head h3{font-size:1.6rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-head .back{flex:none}
+.dr-head .back svg{width:18px;height:18px}
+.dr-body{overflow-y:auto;flex:1}
+.dr-inner{max-width:880px;margin:0 auto;padding:24px 28px 40px;display:grid;gap:16px;align-content:start}
+.dr-foot{border-top:1px solid var(--line);background:rgba(16,14,11,.96)}
+.dr-foot-in{max-width:880px;margin:0 auto;padding:14px 28px;display:flex;gap:8px;flex-wrap:wrap}
+body.page-open{overflow:hidden}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
 .f{display:grid;gap:6px}
 .f.full{grid-column:1/-1}
@@ -433,6 +437,11 @@ body{font-size:15px}
   .plan{--carw:120px;--dayw:52px}
   .plan-car img{display:none}
   .form{grid-template-columns:1fr}
+  .drawer{left:0}
+  .dr-head{padding:10px 14px}
+  .dr-head h3{font-size:1.3rem}
+  .dr-inner{padding:16px 16px 32px}
+  .dr-foot-in{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
   .mnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(12,11,9,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
   .mnav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.62rem;font-weight:600;color:#a9a9b0;text-decoration:none;padding:6px 0;border-radius:10px;cursor:pointer;position:relative}
   .mnav a svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -528,6 +537,18 @@ body{font-size:15px}
    ============================================================ */
 const STORE_KEY = "sfc-dash-v1";
 const DATA_VERSION = 3;
+/* agency signature + stamp printed on every contract (placeholder until the owner draws their own) */
+const AGENCY_SIG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120">
+  <g transform="rotate(-8 250 62)" fill="none" stroke="#c81e26" stroke-width="2.2" opacity=".85">
+    <circle cx="250" cy="62" r="44"/><circle cx="250" cy="62" r="36" stroke-width="1.2"/>
+    <text x="250" y="57" text-anchor="middle" font-family="Arial,sans-serif" font-size="9.5" font-weight="700" fill="#c81e26" stroke="none" letter-spacing=".5">SUPER FAST</text>
+    <text x="250" y="71" text-anchor="middle" font-family="Arial,sans-serif" font-size="11.5" font-weight="700" fill="#c81e26" stroke="none" letter-spacing="1">CAR</text>
+    <text x="250" y="85" text-anchor="middle" font-family="Arial,sans-serif" font-size="7" fill="#c81e26" stroke="none" letter-spacing="1.5">CASABLANCA</text>
+    <path d="M222 44h56M222 92h56" stroke-width="1"/>
+  </g>
+  <path d="M14 78c10-30 22-52 30-48 9 5-8 50-2 56 7 7 18-36 26-34 7 2-2 26 4 28 6 2 13-22 20-20 6 2 1 18 7 19 8 1 16-25 26-24 9 1 3 22 10 23 9 1 20-18 30-26 9-6 16-5 14 3-3 12-24 20-24 30 0 8 22 2 44-8" fill="none" stroke="#1f3a93" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 96c50-6 110-8 168-4" fill="none" stroke="#1f3a93" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`;
 const SIGNED_KEY = "sfc-dash-signed";    // filled by /sign when the client signs in this browser
 const INBOX_KEY = "sfc-dash-inbox";      // filled by the public site's booking form
 const DAY = 864e5;
@@ -958,6 +979,7 @@ function shell(){
   $$("#nav a, #mnav a").forEach(a => a.onclick = () => go(a.dataset.v));
 }
 function go(v){
+  if ($("#drawer").classList.contains("on")){ hidePage(); if (history.state?.page) history.replaceState(null, ""); }
   view = v; location.hash = v;
   shell(); render(); scrollTo(0,0);
 }
@@ -1232,7 +1254,7 @@ function carDetail(id){
   const lvl = n => n <= 10 ? "crit" : n <= 30 ? "warn" : "";
   const kmLeft = c.nextServiceKm - c.km;
   openDrawer(esc(carName(c)), `
-    <img src="${esc(c.photo)}" alt="" style="width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:14px;background:#0d0d10" onerror="this.remove()">
+    <img src="${esc(c.photo)}" alt="" style="width:100%;aspect-ratio:16/8;max-height:300px;object-fit:cover;border-radius:14px;background:#0d0d10" onerror="this.remove()">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${stCar(s)}<span class="num muted">${esc(c.plate)} · ${c.price} DH / jour</span></div>
     ${s === "rented" ? item({ attrs:`data-bk="${on.id}"`, lead:`<span class="avatar">${initials(clientById(on.clientId)?.name)}</span>`, title:`Chez ${esc(clientById(on.clientId)?.name)}`, sub:`Retour ${fmtDT(on.end)}`, right: isLate(on) ? `<span class="st st-late">En retard</span>` : "" })
       : s === "maint" ? `<div class="box"><b style="color:var(--ivory)">${esc(mt.reason)}</b><div class="muted">Jusqu'au ${fmtDY(mt.to)}</div></div>` : ""}
@@ -1388,6 +1410,9 @@ function vSettings(){
         <div class="f"><label for="agD">Caution par défaut (DH)</label><input class="input num" id="agD" type="number" min="0" step="500" value="${db.agency.deposit}"></div>
         <div class="f full"><button class="btn btn-primary" type="submit">Enregistrer</button></div>
       </form></div>
+    <div class="card"><div class="card-head"><h2 class="h-display">Signature de l'agence</h2></div>
+      <div style="background:#f4f4f5;border-radius:12px;padding:10px;max-width:360px">${AGENCY_SIG_SVG}</div>
+      <p class="muted" style="margin-top:10px;font-size:.88rem">Signature et cachet imprimés sur chaque contrat PDF. Exemple pour la démo, à remplacer par la vraie signature du gérant.</p></div>
     <div class="card"><div class="card-head"><h2 class="h-display">Données de démo</h2></div>
       <p class="muted" style="margin-bottom:14px">Cette démo n'a pas de serveur : tout est enregistré dans ce navigateur (photos et signatures comprises). Les demandes envoyées depuis le formulaire du site (dans ce même navigateur) arrivent ici « En attente ».</p>
       <div class="toolbar"><button class="btn" id="exp">Exporter (JSON)</button><button class="btn btn-danger" id="reset">Réinitialiser la démo</button></div></div>
@@ -1400,16 +1425,25 @@ function vSettings(){
 /* ============================================================
    DRAWER (details & forms)
    ============================================================ */
+/* details and forms open as a full page (one level); the browser / phone back button closes it */
 function openDrawer(title, body, foot){
-  const d = $("#drawer");
-  d.innerHTML = `<div class="dr-head"><h3 class="h-display">${title}</h3><button class="btn icon-btn btn-ghost x" aria-label="Fermer">${IC.x}</button></div><div class="dr-body">${body}</div>${foot ? `<div class="dr-foot">${foot}</div>` : ""}`;
-  d.classList.add("on"); $("#overlay").classList.add("on");
-  $(".x", d).onclick = closeDrawer;
-  setTimeout(() => { const f = d.querySelector("input,select,textarea"); if (f && matchMedia("(min-width:901px)").matches) f.focus(); }, 280);
+  const d = $("#drawer"), wasOpen = d.classList.contains("on");
+  d.innerHTML = `<div class="dr-head"><button class="btn back" aria-label="Retour">${IC.left}Retour</button><h3 class="h-display">${title}</h3></div>
+    <div class="dr-body"><div class="dr-inner">${body}</div></div>${foot ? `<div class="dr-foot"><div class="dr-foot-in">${foot}</div></div>` : ""}`;
+  d.classList.add("on"); document.body.classList.add("page-open");
+  if (!wasOpen) history.pushState({ page:1 }, "");
+  $(".dr-body", d).scrollTop = 0;
+  $(".back", d).onclick = closeDrawer;
+  setTimeout(() => { const f = d.querySelector(".dr-inner input:not([readonly]),.dr-inner select,.dr-inner textarea"); if (f && matchMedia("(min-width:901px)").matches) f.focus(); }, 200);
   return d;
 }
-function closeDrawer(){ $("#drawer").classList.remove("on"); $("#overlay").classList.remove("on"); }
-$("#overlay").onclick = closeDrawer;
+function hidePage(){ $("#drawer").classList.remove("on"); document.body.classList.remove("page-open"); }
+function closeDrawer(){
+  if (!$("#drawer").classList.contains("on")) return;
+  hidePage();
+  if (history.state?.page) history.back();
+}
+addEventListener("popstate", () => { if ($("#drawer").classList.contains("on")) hidePage(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
 
 /* --- booking detail --- */
@@ -1439,7 +1473,7 @@ function bookingDetail(id){
       <dt>Durée</dt><dd>${n} jour(s)</dd><dt>Lieu</dt><dd>${esc(b.pickup)}</dd><dt>Voiture</dt><dd class="num">${esc(c?.plate)}</dd></dl></div>
     ${b.status !== "cancelled" ? `<div class="box"><h4>Contrat</h4>
       ${b.contract?.signedAt ? `<div class="sumline"><span><span class="st st-available">Signé</span></span><b>${fmtDT(b.contract.signedAt)}</b></div>
-        <div class="muted" style="font-size:.82rem">${b.contract.method === "online" ? `Signé en ligne par ${esc(b.contract.signer)}${b.contract.hash ? ` · empreinte ${b.contract.hash.slice(0, 12)}` : ""}` : `Marqué comme signé (PDF reçu du client)`}</div>`
+        <div class="muted" style="font-size:.82rem">${b.contract.method === "online" ? `Signé en ligne par ${esc(b.contract.signer)}${b.contract.hash ? ` · empreinte ${b.contract.hash.slice(0, 12)}` : ""}` : b.contract.method === "agency" ? `Signé à l'agence par ${esc(b.contract.signer)}` : `Marqué comme signé (PDF reçu du client)`}</div>`
       : `<div class="sumline"><span><span class="st st-pending">Pas encore signé</span></span><b>${b.contract?.sentAt ? `lien envoyé le ${fmtD(b.contract.sentAt)}` : ""}</b></div>
         <div class="muted" style="font-size:.82rem">Envoyez le contrat au client : il le signe en ligne depuis son téléphone, avant de venir.</div>`}
       <div class="toolbar" style="margin-top:10px">${!b.contract?.signedAt ? `<button class="btn btn-sm btn-primary" data-act="sign" data-id="${b.id}">Envoyer pour signature</button>` : ""}<button class="btn btn-sm" data-act="pdf" data-id="${b.id}">${IC.doc}Contrat PDF</button></div></div>` : ""}
@@ -1727,7 +1761,9 @@ function signDrawer(id){
     `<a class="btn btn-wa" id="sgWa" target="_blank" rel="noopener" href="${waLink(cl?.phone, msg)}">${IC.wa}Envoyer sur WhatsApp</a>
      <button class="btn" id="sgCopy">Copier le lien</button>
      <a class="btn" id="sgOpen" target="_blank" rel="noopener" href="${esc(link)}">Ouvrir (démo)</a>
+     <button class="btn" id="sgHere">Faire signer ici</button>
      <button class="btn btn-ghost" id="sgManual">Marquer comme signé</button>`);
+  $("#sgHere").onclick = () => signHere(id);
   const sent = () => { b.contract = { ...(b.contract || {}), sentAt: iso(new Date()) }; save(); };
   $("#sgWa").onclick = () => { sent(); toast("Lien envoyé au client"); };
   $("#sgOpen").onclick = sent;
@@ -1736,6 +1772,28 @@ function signDrawer(id){
     if (!confirm(`Confirmer que ${cl?.name} vous a renvoyé le contrat signé ?`)) return;
     b.contract = { ...(b.contract || {}), signedAt: iso(new Date()), signer: cl?.name, method:"manual" };
     refresh(); closeDrawer(); toast("Contrat marqué comme signé");
+  };
+}
+
+/* the client is at the agency: they sign the contract on this screen */
+function signHere(id){
+  const b = db.bookings.find(x => x.id === id), cl = clientById(b.clientId);
+  openDrawer("Signature du contrat", `
+    <div class="box"><b style="color:var(--ivory)">${esc(carName(carById(b.carId)))} · contrat ${contractRef(b)}</b><div class="muted">${fmtDT(b.start)} → ${fmtDT(b.end)} · ${dh(b.total)}</div></div>
+    <div class="f"><label for="shName">Nom du client</label><input class="input" id="shName" value="${esc(cl?.name)}"></div>
+    <div class="sig"><canvas id="shPad"></canvas><span class="ph-txt">Le client signe ici avec le doigt</span><button type="button" class="btn btn-sm clr" id="shClr">Effacer</button></div>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:.92rem;cursor:pointer"><input type="checkbox" id="shOk" style="margin-top:3px"> Le client a lu le contrat et les conditions générales, et les accepte.</label>
+    <div class="f full hidden" id="shErr"></div>`,
+    `<button class="btn btn-primary btn-lg" id="shGo">Valider la signature</button><button class="btn btn-ghost" id="shBack">Retour</button>`);
+  const pad = sigPad($("#shPad")); $("#shClr").onclick = () => pad.clear();
+  $("#shBack").onclick = () => signDrawer(id);
+  $("#shGo").onclick = async () => {
+    const err = m => { const e = $("#shErr"); e.className = "f full err"; e.textContent = m; };
+    if (pad.isEmpty()) return err("Le client doit signer dans le cadre.");
+    if (!$("#shOk").checked) return err("Cochez l'acceptation du client.");
+    const sigId = await photoPut(pad.data());
+    b.contract = { ...(b.contract || {}), signedAt: iso(new Date()), signer: $("#shName").value.trim() || cl?.name, sigId, method:"agency" };
+    refresh(); bookingDetail(id); toast("Contrat signé à l'agence");
   };
 }
 
@@ -1864,7 +1922,7 @@ async function contractPDF(id){
 
   if (b.contract?.signedAt){
     section("Signature du contrat");
-    kv([["Signé le", fmtDT(b.contract.signedAt)], ["Par", b.contract.signer || "—"], ["Méthode", b.contract.method === "online" ? "En ligne (lien client)" : "PDF signé reçu"], ["Empreinte", b.contract.hash ? b.contract.hash.slice(0, 16) + "…" : "—"]]);
+    kv([["Signé le", fmtDT(b.contract.signedAt)], ["Par", b.contract.signer || "—"], ["Méthode", b.contract.method === "online" ? "En ligne (lien client)" : b.contract.method === "agency" ? "À l'agence (sur écran)" : "PDF signé reçu"], ["Empreinte", b.contract.hash ? b.contract.hash.slice(0, 16) + "…" : "—"]]);
   }
   section("Conditions générales");
   ["Le locataire doit avoir au moins 21 ans et un permis valide depuis au moins 2 ans.",
@@ -1873,11 +1931,16 @@ async function contractPDF(id){
    "Le véhicule ne peut être conduit que par le locataire et les conducteurs déclarés. Les amendes et infractions pendant la location sont à la charge du locataire.",
    "En cas d'accident ou de panne, le locataire prévient l'agence immédiatement."].forEach((t, i) => para(`${i + 1}. ${t}`));
 
-  need(36); y += 6;
-  doc.setDrawColor(200, 200, 205); doc.rect(M, y, 85, 28); doc.rect(W - M - 85, y, 85, 28);
+  need(44); y += 6;
+  doc.setDrawColor(200, 200, 205); doc.rect(M, y, 85, 36); doc.rect(W - M - 85, y, 85, 36);
   doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); ink(60, 60, 66); doc.text("Signature de l'agence", M + 3, y + 5); doc.text("Signature du client (lu et approuvé)", W - M - 82, y + 5);
+  try { doc.addImage(await svgToPng(AGENCY_SIG_SVG, 640, 240), "PNG", M + 4, y + 8, 72, 27); } catch(e){}
   const sg = (b.contract?.sigId && await photoGet(b.contract.sigId)) || (b.handover?.out?.signature && await photoGet(b.handover.out.signature));
-  if (sg){ try { doc.addImage(sg, "PNG", W - M - 70, y + 8, 54, 18); } catch(e){} }
+  const signer = b.contract?.signer || b.handover?.out?.signer || cl?.name;
+  const when = b.contract?.signedAt || b.handover?.out?.at;
+  if (sg){ try { doc.addImage(sg, "PNG", W - M - 74, y + 8, 60, 20); } catch(e){} }
+  else if (b.contract?.signedAt){ doc.setFont("helvetica", "bolditalic"); doc.setFontSize(10); ink(31, 58, 147); doc.text(T(`Signé : ${signer}`), W - M - 80, y + 18); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); ink(110,110,118); doc.text(T("Contrat signé reçu du client"), W - M - 80, y + 23); }
+  if (when && (sg || b.contract?.signedAt)){ doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); ink(110, 110, 118); doc.text(T(`${signer} · ${fmtDT(when)}`), W - M - 82, y + 33); }
 
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++){ doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); ink(140, 140, 148); doc.text(T(`${db.agency.name} · contrat ${ref}`), M, 291); doc.text(`Page ${i} / ${pages}`, W - M, 291, { align:"right" }); }
