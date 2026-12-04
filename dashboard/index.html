@@ -343,6 +343,71 @@ body{font-size:15px}
 .ccar.free{border-color:rgba(25,158,112,.55)}
 .ccar .book-btn{width:100%;margin-top:4px}
 
+/* ---------- handover (état des lieux), payments, maintenance ---------- */
+.ho-sec{display:grid;gap:12px;padding:16px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.ho-sec > h4{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--ivory);letter-spacing:0;text-transform:none;margin:0}
+.ho-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:.8rem;font-weight:700;flex:none}
+.ho-sec .hint{font-size:.82rem;color:var(--muted)}
+.fuel{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.fuel button{height:40px;border-radius:8px;border:1px solid var(--line-2);background:var(--panel-2);cursor:pointer}
+.fuel button.on{background:linear-gradient(180deg,#ff5459,#a3121a);border-color:transparent}
+.fuel-lbl{display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted);font-weight:700}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.ph-slot{position:relative;aspect-ratio:4/3;border-radius:10px;border:1px dashed var(--line-2);display:grid;place-items:center;overflow:hidden;cursor:pointer;font-size:.76rem;color:var(--muted);text-align:center;padding:6px;background:var(--panel-2)}
+.ph-slot svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;display:block;margin:0 auto 4px}
+.ph-slot input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ph-slot img,.ph-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-slot .lbl,.ph-thumb .lbl{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.72);padding:2px 6px;border-radius:6px;font-size:.68rem;color:#fff;z-index:1}
+.ph-slot.has{border-style:solid;border-color:rgba(25,158,112,.6)}
+.ph-thumb{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--panel-3);cursor:zoom-in}
+.ph-thumb.big{grid-column:1/-1;aspect-ratio:16/10;cursor:zoom-out}
+.ph-thumb img{object-fit:cover}
+.ph-thumb.big img{object-fit:contain;background:#000}
+.diagram{max-width:230px;margin:0 auto;width:100%}
+.diagram svg{width:100%;height:auto;display:block}
+.diagram.edit svg{cursor:crosshair;touch-action:manipulation}
+.dmg{display:flex;gap:8px;align-items:center}
+.dmg .input{height:38px}
+.dmg-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:700;background:#e1262d;color:#fff;flex:none}
+.dmg-n.old{background:#4a4950}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:.88rem}
+.checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.sig{position:relative;border-radius:12px;border:1px solid var(--line-2);background:#f4f4f5;height:170px;touch-action:none;overflow:hidden}
+.sig canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.sig .ph-txt{position:absolute;inset:0;display:grid;place-items:center;color:#9a9aa2;font-weight:600;pointer-events:none}
+.sig.signed .ph-txt{display:none}
+.sig .clr{position:absolute;right:8px;top:8px;background:#fff;color:#111;border-color:#ccc}
+.sig-img{background:#f4f4f5;border-radius:10px;padding:6px;max-height:90px;object-fit:contain;width:100%}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compare > div{background:var(--panel-2);border-radius:12px;padding:12px;display:grid;gap:4px;font-size:.88rem}
+.compare h5{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.compare b{font-family:var(--ff-num);color:var(--ivory)}
+.ledger .lg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:.88rem}
+.ledger .lg:first-child{border-top:0}
+.ledger .lg b{font-family:var(--ff-num);font-weight:600;color:var(--ivory);white-space:nowrap}
+.ledger .lg.refund b{color:#ff8a8e}
+.ledger .lg span{color:var(--muted)}
+.facts-row{display:flex;flex-wrap:wrap;gap:6px}
+.mini{font-size:.74rem;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--panel-3);color:#cfcfd4;white-space:nowrap}
+.mini.ok{color:#3cc796;background:rgba(25,158,112,.12)}
+.mini.warn{color:#e0a92e;background:rgba(201,133,0,.14)}
+.mini.crit{color:#ff8a8e;background:rgba(225,38,45,.14)}
+.tiles.money{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile.sm{min-height:0;padding:14px 16px;gap:4px}
+.tile.sm .n{font-size:1.55rem}
+.banner-late{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(225,38,45,.12);border:1px solid rgba(225,38,45,.55);color:#ffd0d2;cursor:pointer;font-weight:600;text-align:left;width:100%}
+.banner-late svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;flex:none}
+.banner-late .chev{margin-left:auto;stroke:#ffd0d2}
+.kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quick.q4{grid-template-columns:repeat(4,1fr)}
+.radio-list{display:grid;gap:8px}
+.radio-list label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);cursor:pointer;font-weight:600}
+.radio-list label:has(input:checked){border-color:var(--accent);background:rgba(225,38,45,.08)}
+.prof td.neg{color:#ff8a8e}
+.sumline{display:flex;justify-content:space-between;font-size:.9rem;padding:3px 0}
+.sumline b{font-family:var(--ff-num);color:var(--ivory)}
+.sumline.total{border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-weight:700}
+
 /* ---------- mobile ---------- */
 .mnav{display:none}
 @media (max-width:1180px){
@@ -388,6 +453,11 @@ body{font-size:15px}
   .item.compact .it-right{width:auto}
   .item .chev{display:none}
   .quick .btn{min-height:58px;font-size:.78rem}
+  .quick.q4{grid-template-columns:repeat(2,1fr)}
+  .tiles.money{grid-template-columns:minmax(0,1fr)}
+  .kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .compare{grid-template-columns:1fr}
+  .checks{grid-template-columns:1fr}
   .avail .f-row{grid-template-columns:minmax(0,1fr)}
   .avail .f-row .btn{width:100%}
   .row{flex-wrap:wrap}
@@ -457,6 +527,7 @@ body{font-size:15px}
    DATA — demo store in localStorage (one key). Reset from Paramètres.
    ============================================================ */
 const STORE_KEY = "sfc-dash-v1";
+const DATA_VERSION = 3;
 const INBOX_KEY = "sfc-dash-inbox";      // filled by the public site's booking form
 const DAY = 864e5;
 const $ = (s, r=document) => r.querySelector(s);
@@ -513,7 +584,7 @@ function seed(){
     inspectionUntil: isoDate(addDays(t0, [260, 140, 330, 25, 120, 60, 400][i])),
     vignetteYear: i === 3 ? today - 1 : today,
     nextServiceKm: c.km + [4600, 750, 9200, 2100, -300, 5100, 7400][i],
-    maintenance: [], notes:""
+    maintenance: [], serviceLog: [], notes:""
   }));
   const clients = CLIENT_BASE.map(([name, phone, city], i) => ({
     id:"cl"+i, name, phone, city,
@@ -540,11 +611,22 @@ function seed(){
   const add = (o) => {
     const car = C(o.carId), days = daysBetween(o.start, o.end);
     const total = days * car.price + (o.extras || 0);
-    const paid = o.status === "completed" ? total : o.status === "ongoing" ? Math.round(total * pick([.5, 1, 1])) : o.status === "confirmed" ? Math.round(total * pick([0, .3, .3])) : 0;
+    const createdAt = addDays(o.start, -Math.ceil(rnd()*5));
+    // a completed rental was paid in full (often an advance, then the rest at pick-up); a cancelled one was refunded
+    const payments = [];
+    const pay = (amount, date, method, kind = "pay", note = "") => { if (amount > 0) payments.push({ id:uid("py"), date:iso(date), amount:Math.round(amount), method, kind, note }); };
+    const adv = o.status === "pending" ? 0 : Math.round(total * pick([0, .3, .3, .5]));
+    pay(adv, createdAt, pick(["Virement","Espèces","Carte"]), "pay", "Avance");
+    if (o.status === "completed") pay(total - adv, o.start, pick(["Espèces","Espèces","Carte"]), "pay", "Solde");
+    if (o.status === "ongoing") pay(Math.round((total - adv) * pick([0, 1, 1])), o.start, "Espèces", "pay", "Solde");
+    if (o.status === "cancelled" && adv) pay(adv, addDays(createdAt, 1), "Virement", "refund", "Remboursement annulation");
+    const paid = payments.reduce((s, p) => s + (p.kind === "refund" ? -p.amount : p.amount), 0);
     bookings.push({ id: uid("bk"), carId:o.carId, clientId:o.clientId, start: iso(o.start), end: iso(o.end), pricePerDay: car.price,
-      extras: o.extras || 0, total, paid, deposit: car.price >= 400 ? 5000 : 3000, status:o.status, source:o.source || "Agence",
+      extras: o.extras || 0, total, paid, payments, deposit: car.price >= 400 ? 5000 : 3000,
+      depositStatus: o.status === "completed" ? "returned" : o.status === "ongoing" ? "held" : "none", depositKept: 0,
+      status:o.status, source:o.source || "Agence",
       pickup: pick(["Agence","Agence","Agence","Aéroport Mohammed V","Gare Casa-Port","Livraison à domicile"]),
-      notes:"", createdAt: iso(addDays(o.start, -Math.ceil(rnd()*5))), kmOut:null, kmIn:null });
+      notes:"", createdAt: iso(createdAt), kmOut:null, kmIn:null, handover:null });
   };
   fixtures.forEach(add);
 
@@ -566,29 +648,46 @@ function seed(){
       cur = addDays(end, 1);
     }
   });
-  bookings.filter(b => b.status === "completed").forEach(b => { const car = C(b.carId); b.kmOut = car.km - 3000; b.kmIn = b.kmOut + 120 * daysBetween(b.start, b.end); });
-  bookings.filter(b => b.status === "ongoing").forEach(b => { b.kmOut = C(b.carId).km; });
+  // demo état des lieux (no photos: those only exist for handovers done in this browser)
+  const DMG = [{x:62,y:40,note:"Rayure pare-chocs avant"},{x:150,y:200,note:"Petite bosse portière droite"},{x:100,y:118,note:"Éclat sur le pare-brise"},{x:34,y:285,note:"Jante arrière gauche rayée"}];
+  const rec = (b, at, km, fuel, damages) => ({ at:iso(at), km, fuel, damages, photos:[], equipment:{ spare:true, jack:true, vest:true, papers:true }, notes:"", signer: clients.find(c => c.id === b.clientId).name, signature:null, demo:true });
+  bookings.filter(b => b.status === "completed").forEach(b => {
+    const car = C(b.carId); b.kmOut = car.km - 3000; b.kmIn = b.kmOut + 120 * daysBetween(b.start, b.end);
+    const d = DMG.filter(() => rnd() < .25);
+    b.handover = { out: rec(b, b.start, b.kmOut, 8, d), in: rec(b, b.end, b.kmIn, pick([8, 8, 6]), d) };
+  });
+  bookings.filter(b => b.status === "ongoing").forEach(b => { b.kmOut = C(b.carId).km; b.handover = { out: rec(b, b.start, b.kmOut, 8, DMG.filter(() => rnd() < .3)) }; });
 
   const expenses = [];
+  const logService = (car, type, date, cost, note, monthsAgo) => {
+    const id = uid("sv");
+    car.serviceLog.push({ id, date, type, km: Math.max(0, car.km - monthsAgo * 2500 - Math.floor(rnd() * 800)), cost, note });
+    expenses.push({ id:uid("ex"), carId:car.id, date, category: SERVICE_CAT[type] || "Entretien", amount:cost, note:`${type} · ${note}`, serviceId:id });
+  };
+  cars.forEach(car => {   // last insurance renewal, one year before the current expiry
+    const d = addDays(new Date(car.insuranceUntil), -365);
+    if (d > addDays(t0, -150) && d <= t0) logService(car, "Assurance", isoDate(d), 4200 + Math.floor(rnd()*6)*200, "Renouvellement annuel", Math.round((t0 - d) / (30 * DAY)));
+  });
   for (let m = 5; m >= 0; m--){
     const base = new Date(t0.getFullYear(), t0.getMonth() - m, 1);
     cars.forEach(car => {
       const d = (k) => isoDate(new Date(base.getFullYear(), base.getMonth(), m === 0 ? 1 + (k % Math.max(1, t0.getDate())) : Math.min(k, 28)));   // this month: only up to today
       expenses.push({ id:uid("ex"), carId:car.id, date:d(3 + Math.floor(rnd()*20)), category:"Lavage", amount: 60 + Math.floor(rnd()*4)*20, note:"" });
-      if (rnd() < .35) expenses.push({ id:uid("ex"), carId:car.id, date:d(5 + Math.floor(rnd()*20)), category:"Entretien", amount: 450 + Math.floor(rnd()*10)*80, note: pick(["Vidange","Filtres","Pneus avant","Plaquettes"]) });
-      if (rnd() < .12) expenses.push({ id:uid("ex"), carId:car.id, date:d(5 + Math.floor(rnd()*20)), category:"Réparation", amount: 800 + Math.floor(rnd()*12)*150, note: pick(["Rétroviseur","Carrosserie","Batterie","Climatisation"]) });
+      if (rnd() < .35) { const type = pick(["Vidange","Vidange","Pneus","Freins"]); logService(car, type, d(5 + Math.floor(rnd()*20)), 450 + Math.floor(rnd()*10)*80, type === "Vidange" ? "Vidange + filtres" : type === "Pneus" ? "2 pneus avant" : "Plaquettes avant", m); }
+      if (rnd() < .12) logService(car, "Réparation", d(5 + Math.floor(rnd()*20)), 800 + Math.floor(rnd()*12)*150, pick(["Rétroviseur","Carrosserie","Batterie","Climatisation"]), m);
     });
     expenses.push({ id:uid("ex"), carId:null, date:isoDate(new Date(base.getFullYear(), base.getMonth(), 1)), category:"Loyer agence", amount:6000, note:"" });
   }
-  expenses.push({ id:uid("ex"), carId:"golf", date:isoDate(addDays(t0,-1)), category:"Entretien", amount:1350, note:"Vidange + plaquettes (en cours)" });
+  logService(C("golf"), "Vidange", isoDate(addDays(t0,-1)), 1350, "Vidange + plaquettes (immobilisée)", 0);
+  cars.forEach(car => car.serviceLog.sort((a, b) => b.date.localeCompare(a.date)));
 
-  return { v:2, agency:{ name:"Super Fast Car", phone:"+212 6 61 46 42 22", deposit:3000 }, cars, clients, bookings, expenses, createdAt: iso(new Date()) };
+  return { v:DATA_VERSION, agency:{ name:"Super Fast Car", phone:"+212 6 61 46 42 22", deposit:3000 }, cars, clients, bookings, expenses, createdAt: iso(new Date()) };
 }
 
 let db;
 function load(){
   try { db = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){ db = null; }
-  if (!db || db.v !== 2) { db = seed(); save(); }
+  if (!db || db.v !== DATA_VERSION) { db = seed(); save(); photoClear(); }
   pullInbox();
 }
 function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch(e){} }
@@ -605,7 +704,7 @@ function pullInbox(){
     const start = new Date(r.from + "T10:00"), end = new Date(r.to + "T10:00");
     const days = daysBetween(start, end);
     db.bookings.push({ id:uid("bk"), carId:car.id, clientId:cl.id, start:iso(start), end:iso(end), pricePerDay:car.price, extras:0,
-      total:days*car.price, paid:0, deposit:db.agency.deposit, status:"pending", source:"Site web", pickup:"Agence", notes:"Demande reçue depuis le site.", createdAt:iso(new Date(r.at || Date.now())), kmOut:null, kmIn:null });
+      total:days*car.price, paid:0, payments:[], deposit:db.agency.deposit, depositStatus:"none", depositKept:0, status:"pending", source:"Site web", pickup:"Agence", notes:"Demande reçue depuis le site.", createdAt:iso(new Date(r.at || Date.now())), kmOut:null, kmIn:null, handover:null });
   });
   try { localStorage.removeItem(INBOX_KEY); } catch(e){}
   save();
@@ -656,13 +755,113 @@ function conflicts(carId, start, end, ignoreId){
   return { bk, mt };
 }
 const due = b => Math.max(0, b.total - b.paid);
+const lateDays = b => isLate(b) ? daysBetween(b.end, new Date()) : 0;
+const lateFee = b => lateDays(b) * b.pricePerDay;
+const FUEL = ["Vide","1/8","1/4","3/8","1/2","5/8","3/4","7/8","Plein"];
+const FUEL_PRICE = 80;                     // DH charged per missing 1/8 of a tank
+const SERVICE_CAT = { "Vidange":"Entretien", "Pneus":"Entretien", "Freins":"Entretien", "Réparation":"Réparation", "Assurance":"Assurance", "Visite technique":"Visite technique", "Vignette":"Vignette", "Autre":"Autre" };
+const EQUIP = { spare:"Roue de secours", jack:"Cric", vest:"Gilet + triangle", papers:"Carte grise & assurance" };
+const DEP_ST = { none:["Caution à recevoir","st-pending"], held:["Caution en dépôt","st-confirmed"], returned:["Caution rendue","st-completed"], partial:["Caution rendue en partie","st-pending"], kept:["Caution retenue","st-late"] };
+const depChip = b => { const d = DEP_ST[b.depositStatus || "none"]; return `<span class="st ${d[1]}">${d[0]}</span>`; };
+
+/* --- payment ledger: b.paid is always the sum of payments minus refunds --- */
+function syncPaid(b){ b.paid = Math.max(0, (b.payments || []).reduce((s, p) => s + (p.kind === "refund" ? -p.amount : p.amount), 0)); }
+function addPayment(b, amount, method = "Espèces", kind = "pay", note = "", date = new Date()){
+  amount = Math.round(+amount || 0); if (amount <= 0) return 0;
+  (b.payments ||= []).push({ id:uid("py"), date:iso(date), amount, method, kind, note });
+  syncPaid(b); return amount;
+}
+const cashIn = (from, to) => db.bookings.reduce((s, b) => s + (b.payments || []).filter(p => { const d = new Date(p.date); return d >= from && d < to; }).reduce((t, p) => t + (p.kind === "refund" ? -p.amount : p.amount), 0), 0);
+const monthRange = k => { const [y, m] = k.split("-").map(Number); return [new Date(y, m-1, 1), new Date(y, m, 1)]; };
+const outstanding = () => db.bookings.filter(b => ["ongoing","completed"].includes(b.status)).reduce((s, b) => s + due(b), 0);
+const depositsHeld = () => db.bookings.filter(b => b.depositStatus === "held").reduce((s, b) => s + b.deposit, 0);
+
+/* --- photos live in IndexedDB (too big for localStorage); records keep their ids --- */
+let _idb;
+function idb(){
+  return _idb ||= new Promise((res, rej) => { const r = indexedDB.open("sfc-photos", 1); r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function photoPut(data){
+  const id = uid("ph"), d = await idb();
+  await new Promise((res, rej) => { const tx = d.transaction("p", "readwrite"); tx.objectStore("p").put(data, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  return id;
+}
+async function photoGet(id){
+  try { const d = await idb(); return await new Promise(res => { const r = d.transaction("p").objectStore("p").get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); }
+  catch(e){ return null; }
+}
+async function photoClear(){ try { const d = await idb(); d.transaction("p", "readwrite").objectStore("p").clear(); } catch(e){} }
+function hydratePhotos(root = document){
+  $$("img[data-photo]", root).forEach(async img => { const src = await photoGet(img.dataset.photo); if (src) img.src = src; else img.closest(".ph-thumb")?.remove(); });
+  $$(".ph-thumb", root).forEach(t => t.onclick = () => t.classList.toggle("big"));
+}
+async function compressImage(file, max = 1100, q = .62){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", q);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* --- car seen from above, for marking damage: marks = [{x, y, n, old}] in a 200 × 380 box --- */
+function carSvg(marks = [], id = ""){
+  const wheel = (x, y) => `<rect x="${x}" y="${y}" width="12" height="44" rx="5" fill="#0d0d10" stroke="#55545b"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 380" ${id ? `id="${id}"` : ""} role="img" aria-label="Voiture vue de dessus">
+    <text x="100" y="13" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="2" fill="#9b9ba3" font-family="Arial,sans-serif">AVANT</text>
+    ${wheel(27,72)}${wheel(161,72)}${wheel(27,262)}${wheel(161,262)}
+    <rect x="38" y="22" width="124" height="336" rx="46" fill="#2a272f" stroke="#7a7a82" stroke-width="2"/>
+    <rect x="52" y="28" width="26" height="8" rx="4" fill="#d9d9de"/><rect x="122" y="28" width="26" height="8" rx="4" fill="#d9d9de"/>
+    <path d="M56 104 Q100 88 144 104 L136 146 Q100 138 64 146 Z" fill="#45434b"/>
+    <rect x="63" y="152" width="74" height="108" rx="12" fill="#34313a"/>
+    <path d="M64 264 Q100 272 136 264 L144 302 Q100 314 56 302 Z" fill="#45434b"/>
+    <rect x="25" y="130" width="14" height="10" rx="3" fill="#7a7a82"/><rect x="161" y="130" width="14" height="10" rx="3" fill="#7a7a82"/>
+    <rect x="52" y="345" width="26" height="7" rx="3" fill="#e1262d"/><rect x="122" y="345" width="26" height="7" rx="3" fill="#e1262d"/>
+    <text x="100" y="375" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="2" fill="#9b9ba3" font-family="Arial,sans-serif">ARRIÈRE</text>
+    ${marks.map(m => `<g><circle cx="${m.x}" cy="${m.y}" r="9.5" fill="${m.old ? "#5a5960" : "#e1262d"}" stroke="#fff" stroke-width="1.6"/><text x="${m.x}" y="${m.y + 3.6}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial,sans-serif">${m.n}</text></g>`).join("")}
+  </svg>`;
+}
+async function svgToPng(svg, w, h){
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+  return c.toDataURL("image/png");
+}
+
+/* --- signature pad --- */
+function sigPad(cv){
+  const ctx = cv.getContext("2d"), dpr = Math.max(1, devicePixelRatio || 1), r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.scale(dpr, dpr);
+  Object.assign(ctx, { lineWidth:2.4, lineCap:"round", lineJoin:"round", strokeStyle:"#111" });
+  let down = false, empty = true, last = null;
+  const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { down = true; last = pos(e); cv.setPointerCapture?.(e.pointerId); e.preventDefault(); };
+  cv.onpointermove = e => { if (!down) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p; if (empty){ empty = false; cv.parentElement.classList.add("signed"); } };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+  return { isEmpty: () => empty, data: () => cv.toDataURL("image/png"), clear: () => { ctx.clearRect(0, 0, cv.width, cv.height); empty = true; cv.parentElement.classList.remove("signed"); } };
+}
+
+/* --- PDF library, loaded the first time a contract is downloaded --- */
+let _jspdf;
+function loadJsPDF(){
+  return _jspdf ||= new Promise((res, rej) => {
+    if (window.jspdf) return res(window.jspdf.jsPDF);
+    const sc = document.createElement("script");
+    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    sc.onload = () => res(window.jspdf.jsPDF); sc.onerror = () => { _jspdf = null; rej(new Error("jsPDF")); };
+    document.head.appendChild(sc);
+  });
+}
 const waLink = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g,"")}?text=${encodeURIComponent(text)}`;
 const daysTo = d => Math.ceil((startOfDay(d) - startOfDay(new Date())) / DAY);
 
 function alerts(){
   const out = [];
   const now = new Date();
-  db.bookings.filter(isLate).forEach(b => out.push({ lvl:"crit", ic:"clock", t:`Retour en retard — ${carName(carById(b.carId))}`, s:`${clientById(b.clientId)?.name} devait rendre la voiture le ${fmtDT(b.end)}`, bk:b.id }));
+  db.bookings.filter(isLate).forEach(b => out.push({ lvl:"crit", ic:"clock", t:`Retour en retard — ${carName(carById(b.carId))}`, s:`${clientById(b.clientId)?.name} · prévu le ${fmtDT(b.end)} · ${lateDays(b)} j de retard (${dh(lateFee(b))})`, bk:b.id }));
+  db.bookings.filter(b => b.status === "completed" && b.depositStatus === "held").forEach(b => out.push({ lvl:"warn", ic:"cash", t:`Caution à rendre — ${dh(b.deposit)}`, s:`${clientById(b.clientId)?.name} · ${carName(carById(b.carId))}`, bk:b.id }));
   db.cars.forEach(c => {
     const ins = daysTo(c.insuranceUntil), insp = daysTo(c.inspectionUntil);
     if (ins <= 30) out.push({ lvl: ins <= 10 ? "crit" : "warn", ic:"shield", t:`Assurance — ${carName(c)}`, s: ins < 0 ? `Expirée depuis le ${fmtDY(c.insuranceUntil)}` : `Expire le ${fmtDY(c.insuranceUntil)} (dans ${ins} j)`, car:c.id });
@@ -765,14 +964,21 @@ function vHome(){
   const today = [...deps.map(b => ({ b, t:new Date(b.start), kind:"dep" })), ...rets.map(b => ({ b, t:new Date(b.end), kind: isLate(b) ? "late" : "ret" }))].sort((a,b) => a.t - b.t);
   const pend = db.bookings.filter(b => b.status === "pending").sort((a,b)=>new Date(a.start)-new Date(b.start));
   const al = alerts(), crit = al.filter(a => a.lvl === "crit").length;
-  const hello = now.getHours() < 18 ? "Bonjour" : "Bonsoir";
+  const late = db.bookings.filter(isLate), lateTotal = late.reduce((s, b) => s + lateFee(b), 0);
+  const [m0, m1] = monthRange(monthKey(now));
 
   $("#view").innerHTML = `
+  ${late.length ? `<button class="banner-late" data-bkf="late">${IC.clock}<span>${late.length} retour(s) en retard · ${dh(lateTotal)} de jours en plus à facturer</span>${CHEV}</button>` : ""}
   <section class="tiles">
     <button class="tile" data-fleet="available"><span class="l"><i class="dot" style="background:var(--st-available)"></i>Disponibles</span><span class="n">${nAvail}<small class="muted" style="font-size:1rem"> / ${db.cars.length}</small></span><span class="h">Prêtes à louer maintenant</span>${CHEV}</button>
     <button class="tile" data-fleet="rented"><span class="l"><i class="dot" style="background:var(--st-rented)"></i>Louées</span><span class="n">${nRent}</span><span class="h">${nMaint ? `${nMaint} en maintenance` : "Chez des clients"}</span>${CHEV}</button>
     <button class="tile ${pend.length ? "hot" : ""}" data-bkf="pending"><span class="l"><i class="dot" style="background:var(--st-pending)"></i>À confirmer</span><span class="n">${pend.length}</span><span class="h">${pend.length ? "Demandes en attente" : "Rien à traiter"}</span>${CHEV}</button>
     <button class="tile ${crit ? "bad" : ""}" id="allAlerts"><span class="l"><i class="dot" style="background:${crit ? "#ff6b70" : "var(--faint)"}"></i>Alertes</span><span class="n">${al.length}</span><span class="h">${crit ? `${crit} urgente(s)` : al.length ? "À surveiller" : "Tout est en ordre"}</span>${CHEV}</button>
+  </section>
+  <section class="tiles money">
+    <button class="tile sm" data-go="finance"><span class="l">Encaissé ce mois</span><span class="n">${dh(cashIn(m0, m1))}</span><span class="h">Paiements reçus moins remboursements</span>${CHEV}</button>
+    <button class="tile sm ${outstanding() ? "hot" : ""}" data-bkf="unpaid"><span class="l">Reste à encaisser</span><span class="n">${dh(outstanding())}</span><span class="h">Locations en cours ou terminées</span>${CHEV}</button>
+    <button class="tile sm" data-bkf="deposit"><span class="l">Cautions en dépôt</span><span class="n">${dh(depositsHeld())}</span><span class="h">À rendre au retour, pas un revenu</span>${CHEV}</button>
   </section>
 
   <section class="sec">
@@ -884,8 +1090,10 @@ function vPlanning(){
    VIEW — BOOKINGS
    ============================================================ */
 function vBookings(){
-  const F = { active:"À venir", ongoing:"En cours", pending:"À confirmer", completed:"Terminées", all:"Toutes" };
-  const match = (b, f) => f === "all" ? true : f === "active" ? ["pending","confirmed"].includes(b.status) : b.status === f;
+  const F = { active:"À venir", ongoing:"En cours", pending:"À confirmer", late:"En retard", unpaid:"Reste à payer", deposit:"Cautions en dépôt", completed:"Terminées", all:"Toutes" };
+  const match = (b, f) => f === "all" ? true : f === "active" ? ["pending","confirmed"].includes(b.status)
+    : f === "late" ? isLate(b) : f === "unpaid" ? ["ongoing","completed"].includes(b.status) && due(b) > 0
+    : f === "deposit" ? b.depositStatus === "held" : b.status === f;
   if (!F[ui.bkFilter]) ui.bkFilter = "active";
   const q = ui.bkSearch.trim().toLowerCase();
   const past = ["completed","all"].includes(ui.bkFilter);
@@ -956,8 +1164,7 @@ function vFleet(){
       }
     } else {
       line = `<div class="ln">${s === "rented" ? `Chez <b>${esc(clientById(on.clientId)?.name)}</b> jusqu'au <b>${fmtD(on.end)}</b>` : s === "maint" ? `<b>${esc(mt.reason)}</b> · jusqu'au ${fmtD(mt.to)}` : nx ? `Libre jusqu'au <b>${fmtD(nx.start)}</b>` : "Libre, rien de prévu"}</div>`;
-      const w = al.filter(a => a.car === c.id).sort((a,b) => (a.lvl==="crit"?0:1) - (b.lvl==="crit"?0:1))[0];
-      if (w) extra = `<div class="warn-line ${w.lvl}">${IC[w.ic]}${esc(w.t.split(" — ")[0])} · ${esc(w.s.replace(/^À faire avant le |^Expire le /,""))}</div>`;
+      extra = `<div class="facts-row">${carFacts(c)}</div>`;
     }
     return `<article class="ccar ${cls}" role="button" tabindex="0" data-car="${c.id}">
       <div class="ph"><img src="${esc(c.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${A ? "" : stCar(s)}</div>
@@ -978,6 +1185,25 @@ function vFleet(){
   bindCommon();
 }
 
+/* mileage, oil change and document status as small labelled chips (never colour alone) */
+function carFacts(c){
+  const kmLeft = c.nextServiceKm - c.km, ins = daysTo(c.insuranceUntil), insp = daysTo(c.inspectionUntil);
+  const doc = (label, n) => `<span class="mini ${n < 0 || n <= 10 ? "crit" : n <= 30 ? "warn" : "ok"}">${label} ${n < 0 ? "expirée" : n <= 30 ? `${n} j` : "OK"}</span>`;
+  return `<span class="mini">${c.km.toLocaleString("fr-FR")} km</span>
+    <span class="mini ${kmLeft <= 0 ? "crit" : kmLeft <= 1000 ? "warn" : "ok"}">Vidange ${kmLeft <= 0 ? "dépassée" : kmLeft <= 1000 ? `dans ${kmLeft.toLocaleString("fr-FR")} km` : "OK"}</span>
+    ${doc("Assurance", ins)}${doc("Visite", insp)}${c.vignetteYear < new Date().getFullYear() ? `<span class="mini warn">Vignette ${new Date().getFullYear()}</span>` : ""}`;
+}
+/* revenue actually received for a car's rentals, its expenses and days rented, between two dates */
+function carProfit(c, from, to){
+  const bks = db.bookings.filter(b => b.carId === c.id);
+  const revenue = bks.reduce((s, b) => s + (b.payments || []).filter(p => { const d = new Date(p.date); return d >= from && d < to; }).reduce((t, p) => t + (p.kind === "refund" ? -p.amount : p.amount), 0), 0);
+  const expenses = db.expenses.filter(e => e.carId === c.id && new Date(e.date) >= from && new Date(e.date) < to).reduce((s, e) => s + e.amount, 0);
+  let days = 0;
+  bks.filter(b => ["ongoing","completed"].includes(b.status)).forEach(b => { const a = Math.max(new Date(b.start), from), z = Math.min(new Date(b.end), to, new Date()); if (z > a) days += (z - a) / DAY; });
+  const span = Math.max(1, (Math.min(to, new Date()) - from) / DAY);
+  return { revenue, expenses, profit: revenue - expenses, days: Math.round(days), occ: Math.min(100, Math.round(days / span * 100)), perDay: days ? Math.round((revenue - expenses) / days) : 0 };
+}
+
 /* one sheet per car: state, quick actions, documents, upcoming rentals */
 function carDetail(id){
   const c = carById(id); if (!c) return;
@@ -990,9 +1216,10 @@ function carDetail(id){
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${stCar(s)}<span class="num muted">${esc(c.plate)} · ${c.price} DH / jour</span></div>
     ${s === "rented" ? item({ attrs:`data-bk="${on.id}"`, lead:`<span class="avatar">${initials(clientById(on.clientId)?.name)}</span>`, title:`Chez ${esc(clientById(on.clientId)?.name)}`, sub:`Retour ${fmtDT(on.end)}`, right: isLate(on) ? `<span class="st st-late">En retard</span>` : "" })
       : s === "maint" ? `<div class="box"><b style="color:var(--ivory)">${esc(mt.reason)}</b><div class="muted">Jusqu'au ${fmtDY(mt.to)}</div></div>` : ""}
-    <div class="quick">
+    <div class="quick q4">
       <button class="btn" id="qBook">${IC.plus}Réserver</button>
-      <button class="btn" id="qMaint">${IC.wrench}Maintenance</button>
+      <button class="btn" id="qServ">${IC.wrench}Intervention</button>
+      <button class="btn" id="qMaint">${IC.clock}Immobiliser</button>
       <button class="btn" id="qEdit">${IC.doc}Modifier</button>
     </div>
     <div class="box"><h4>Documents & entretien</h4>
@@ -1002,11 +1229,17 @@ function carDetail(id){
       <div class="doc ${c.vignetteYear < new Date().getFullYear() ? "warn" : ""}"><span>Vignette</span><b>${c.vignetteYear}</b></div>
       <div class="doc"><span>Kilométrage</span><b>${c.km.toLocaleString("fr-FR")} km</b></div>
     </div>
+    ${(() => { const all = carProfit(c, new Date(2000, 0, 1), addDays(new Date(), 1)), d90 = carProfit(c, addDays(new Date(), -90), addDays(new Date(), 1));
+      return `<div class="box"><h4>Rentabilité</h4><div class="money"><div><small>Revenus encaissés</small><b>${dh(all.revenue)}</b></div><div><small>Dépenses</small><b>${dh(all.expenses)}</b></div><div><small>Bénéfice</small><b style="color:${all.profit < 0 ? "#ff8a8e" : "var(--ivory)"}">${dh(all.profit)}</b></div></div>
+        <div class="muted" style="font-size:.82rem;margin-top:8px">${all.days} jours loués au total · occupation ${d90.occ} % sur 90 jours · ${dh(all.perDay)} de bénéfice par jour loué</div></div>`; })()}
+    <div class="sec"><div class="sec-head"><h2 class="h-display" style="font-size:1.15rem">Entretien</h2><span class="count">${(c.serviceLog || []).length}</span><button class="more" id="qServ2">+ Ajouter</button></div>
+      <div class="ledger box">${(c.serviceLog || []).slice(0, 6).map(e => `<div class="lg"><div><b style="font-family:var(--ff-body)">${esc(e.type)}</b> <span>· ${fmtDY(e.date)}${e.km ? ` · ${e.km.toLocaleString("fr-FR")} km` : ""}${e.note ? ` · ${esc(e.note)}` : ""}</span></div><b>${dh(e.cost)}</b></div>`).join("") || `<div class="muted">Aucune intervention enregistrée.</div>`}</div></div>
     <div class="sec"><div class="sec-head"><h2 class="h-display" style="font-size:1.15rem">À venir</h2><span class="count">${up.length}</span></div>
       <div class="items">${up.length ? up.map(bookingItem).join("") : `<div class="empty-box">Aucune réservation à venir.</div>`}</div></div>
     <button class="btn btn-lg" id="qHist">Voir tout l'historique</button>`);
   $("#qBook").onclick = () => bookingForm(null, { carId:id });
   $("#qMaint").onclick = () => maintForm(id);
+  $("#qServ").onclick = $("#qServ2").onclick = () => serviceForm(id);
   $("#qEdit").onclick = () => carForm(id);
   $("#qHist").onclick = () => carHistory(id);
   bindCommon($("#drawer"));
@@ -1038,27 +1271,35 @@ function vClients(){
 function monthKey(d){ return isoDate(d).slice(0,7); }
 function monthLabel(k, long){ const [y,m] = k.split("-").map(Number); return new Date(y, m-1, 1).toLocaleDateString("fr-FR", long ? {month:"long", year:"numeric"} : {month:"short"}).replace(".",""); }
 function vFinance(){
-  const k = ui.finMonth;
+  const k = ui.finMonth, [m0, m1] = monthRange(k);
   const inMonth = d => String(d).slice(0,7) === k;
   const bks = db.bookings.filter(b => live(b) && b.status !== "pending" && inMonth(b.start));
-  const rev = bks.reduce((s,b)=>s+b.total,0), cash = bks.reduce((s,b)=>s+b.paid,0);
+  const invoiced = bks.reduce((s,b)=>s+b.total,0), cash = cashIn(m0, m1);
+  const refunds = db.bookings.reduce((s, b) => s + (b.payments || []).filter(p => p.kind === "refund" && inMonth(p.date)).reduce((t, p) => t + p.amount, 0), 0);
   const exps = db.expenses.filter(e => inMonth(e.date)).sort((a,b)=>b.date.localeCompare(a.date));
-  const exp = exps.reduce((s,e)=>s+e.amount,0);
+  const exp = exps.reduce((s,e)=>s+e.amount,0), profit = cash - exp;
   const months = Array.from({length:6}, (_, i) => { const [y,m] = k.split("-").map(Number); return monthKey(new Date(y, m-1-5+i, 1)); });
-  const series = months.map(mk => ({ k:mk, label: monthLabel(mk), v: db.bookings.filter(b => live(b) && b.status !== "pending" && b.start.slice(0,7) === mk).reduce((s,b)=>s+b.total,0) }));
-  const byCar = db.cars.map(c => ({ k:c.id, label:c.model, v: bks.filter(b => b.carId === c.id).reduce((s,b)=>s+b.total,0) })).sort((a,b)=>b.v-a.v);
+  const series = months.map(mk => { const [a, z] = monthRange(mk); return { k:mk, label: monthLabel(mk), v: Math.max(0, cashIn(a, z)) }; });
+  const span = ui.profSpan || "6m";
+  const [p0, p1] = span === "month" ? [m0, m1] : [monthRange(months[0])[0], m1];
+  const prof = db.cars.map(c => ({ c, ...carProfit(c, p0, p1) })).sort((a, b) => b.profit - a.profit);
   const allMonths = [...new Set([...db.bookings.map(b => b.start.slice(0,7)), ...db.expenses.map(e => e.date.slice(0,7))])].sort().reverse().filter(m => m <= monthKey(addDays(new Date(), 40)));
   $("#view").innerHTML = `
   <div class="toolbar"><select class="input" id="finM" style="width:auto;min-width:200px">${allMonths.map(m => `<option value="${m}" ${m===k?"selected":""}>${monthLabel(m,true)}</option>`).join("")}</select><span class="grow"></span><button class="btn" id="addExp">${IC.plus}Ajouter une dépense</button></div>
   <section class="kpis k4">
-    ${kpi("Chiffre d'affaires", dh(rev), `${bks.length} location(s) démarrée(s) ce mois`)}
-    ${kpi("Encaissé", dh(cash), `Reste ${dh(Math.max(0,rev-cash))}`)}
+    ${kpi("Encaissé", dh(cash), refunds ? `après ${dh(refunds)} de remboursements` : "Paiements reçus ce mois")}
     ${kpi("Dépenses", dh(exp), `${exps.length} dépense(s)`)}
-    ${kpi("Bénéfice", `<span style="color:${rev-exp>=0?"var(--ivory)":"#ff8a8e"}">${dh(rev-exp)}</span>`, rev ? `Marge ${Math.round((rev-exp)/rev*100)} %` : "—")}
+    ${kpi("Bénéfice réel", `<span style="color:${profit>=0?"var(--ivory)":"#ff8a8e"}">${dh(profit)}</span>`, "Encaissé moins dépenses")}
+    ${kpi("Facturé", dh(invoiced), `${bks.length} location(s) démarrée(s) ce mois`)}
   </section>
-  <section class="grid-2">
-    <div class="card"><div class="card-head"><h2 class="h-display">Chiffre d'affaires, 6 derniers mois</h2></div>${barChart(series, { highlight:k, unit:"DH" })}</div>
-    <div class="card"><div class="card-head"><h2 class="h-display">CA par voiture · ${monthLabel(k,true)}</h2></div>${hBarChart(byCar)}</div>
+  <section class="kpis k2">
+    ${kpi("Reste à encaisser", dh(outstanding()), "Aujourd'hui, toutes locations confondues")}
+    ${kpi("Cautions en dépôt", dh(depositsHeld()), "Argent des clients à rendre : pas un revenu")}
+  </section>
+  <section class="card"><div class="card-head"><h2 class="h-display">Encaissé, 6 derniers mois</h2></div>${barChart(series, { highlight:k, unit:"DH", wide:true })}</section>
+  <section class="card"><div class="card-head"><h2 class="h-display">Rentabilité par voiture</h2><div class="right"><div class="seg"><button data-span="month" class="${span==="month"?"on":""}">${monthLabel(k)}</button><button data-span="6m" class="${span==="6m"?"on":""}">6 mois</button></div></div></div>
+    <div class="table-wrap prof" style="border:0"><table><thead><tr><th>Voiture</th><th class="r">Jours loués</th><th class="r">Occupation</th><th class="r">Revenus</th><th class="r">Dépenses</th><th class="r">Bénéfice</th><th class="r">Par jour loué</th></tr></thead>
+    <tbody>${prof.map(r => `<tr class="click" data-car="${r.c.id}"><td><b style="color:var(--ivory);font-weight:600">${esc(carName(r.c))}</b><span class="sub num">${esc(r.c.plate)}</span></td><td class="r num">${r.days}</td><td class="r num">${r.occ} %</td><td class="r num">${dh(r.revenue)}</td><td class="r num">${dh(r.expenses)}</td><td class="r num ${r.profit < 0 ? "neg" : ""}">${dh(r.profit)}</td><td class="r num ${r.perDay < 0 ? "neg" : ""}">${dh(r.perDay)}</td></tr>`).join("")}</tbody></table></div>
   </section>
   <section class="card"><div class="card-head"><h2 class="h-display">Dépenses · ${monthLabel(k,true)}</h2><div class="right"><span class="muted num">${dh(exp)}</span></div></div>
     <div class="table-wrap" style="border:0"><table><thead><tr><th>Date</th><th>Catégorie</th><th>Voiture</th><th>Note</th><th class="r">Montant</th><th></th></tr></thead>
@@ -1066,17 +1307,19 @@ function vFinance(){
   </section>`;
   $("#finM").onchange = e => { ui.finMonth = e.target.value; render(); };
   $("#addExp").onclick = () => expenseForm();
+  $$("[data-span]").forEach(b => b.onclick = () => { ui.profSpan = b.dataset.span; render(); });
   $$("[data-delexp]").forEach(b => b.onclick = () => { db.expenses = db.expenses.filter(e => e.id !== b.dataset.delexp); refresh(); toast("Dépense supprimée"); });
   bindChartTips();
+  bindCommon();
 }
 
 /* single-series charts: brand red, one axis, value on hover, table view below */
-function barChart(data, { highlight, unit }){
-  const W = 560, H = 230, pl = 46, pb = 26, pt = 18, max = niceMax(Math.max(...data.map(d => d.v), 1));
+function barChart(data, { highlight, unit, wide }){
+  const W = wide ? 960 : 560, H = 230, pl = 46, pb = 26, pt = 18, max = niceMax(Math.max(...data.map(d => d.v), 1));
   const bw = (W - pl) / data.length, barW = Math.min(46, bw * .56);
   const y = v => pt + (H - pt - pb) * (1 - v / max);
   const ticks = [0, .25, .5, .75, 1].map(f => max * f);
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chiffre d'affaires par mois">
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Montant encaissé par mois">
     <g class="grid">${ticks.map(t => `<line x1="${pl}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`).join("")}</g>
     <g class="axis">${ticks.map(t => `<text x="${pl-8}" y="${y(t)+4}" text-anchor="end">${t>=1000 ? Math.round(t/1000)+"k" : t}</text>`).join("")}
       ${data.map((d,i) => `<text x="${pl + bw*i + bw/2}" y="${H-6}" text-anchor="middle">${esc(d.label)}</text>`).join("")}</g>
@@ -1126,12 +1369,12 @@ function vSettings(){
         <div class="f full"><button class="btn btn-primary" type="submit">Enregistrer</button></div>
       </form></div>
     <div class="card"><div class="card-head"><h2 class="h-display">Données de démo</h2></div>
-      <p class="muted" style="margin-bottom:14px">Cette démo n'a pas de serveur : tout est enregistré dans ce navigateur. Les demandes envoyées depuis le formulaire du site (dans ce même navigateur) arrivent ici « En attente ».</p>
+      <p class="muted" style="margin-bottom:14px">Cette démo n'a pas de serveur : tout est enregistré dans ce navigateur (photos et signatures comprises). Les demandes envoyées depuis le formulaire du site (dans ce même navigateur) arrivent ici « En attente ».</p>
       <div class="toolbar"><button class="btn" id="exp">Exporter (JSON)</button><button class="btn btn-danger" id="reset">Réinitialiser la démo</button></div></div>
   </section>`;
   $("#agForm").onsubmit = e => { e.preventDefault(); db.agency = { name: $("#agN").value.trim() || "Super Fast Car", phone: $("#agP").value.trim(), deposit: +$("#agD").value || 0 }; refresh(); toast("Paramètres enregistrés"); };
   $("#exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], {type:"application/json"})); a.download = `super-fast-car-${isoDate(new Date())}.json`; a.click(); URL.revokeObjectURL(a.href); };
-  $("#reset").onclick = () => { if (!confirm("Remettre toutes les données d'exemple ? Vos modifications seront perdues.")) return; db = seed(); refresh(); toast("Démo réinitialisée"); };
+  $("#reset").onclick = () => { if (!confirm("Remettre toutes les données d'exemple ? Vos modifications seront perdues.")) return; db = seed(); photoClear(); refresh(); toast("Démo réinitialisée"); };
 }
 
 /* ============================================================
@@ -1153,27 +1396,39 @@ addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
 function bookingDetail(id){
   const b = db.bookings.find(x => x.id === id); if (!b) return;
   const c = carById(b.carId), cl = clientById(b.clientId), n = daysBetween(b.start, b.end);
+  const o = b.handover?.out, r = b.handover?.in;
   const acts = [];
   if (b.status === "pending") acts.push(`<button class="btn btn-primary" data-act="confirm" data-id="${b.id}">Confirmer</button>`);
-  if (b.status === "confirmed") acts.push(`<button class="btn btn-primary" data-act="pickup" data-id="${b.id}">Départ de la voiture</button>`);
-  if (b.status === "ongoing") acts.push(`<button class="btn btn-primary" data-act="return" data-id="${b.id}">Retour de la voiture</button>`, `<button class="btn" data-act="extend" data-id="${b.id}">Prolonger</button>`);
-  if (b.status !== "cancelled" && due(b) > 0) acts.push(`<button class="btn" data-act="pay" data-id="${b.id}">${IC.cash}Encaisser</button>`);
+  if (b.status === "confirmed") acts.push(`<button class="btn btn-primary" data-act="pickup" data-id="${b.id}">Départ : état des lieux</button>`);
+  if (b.status === "ongoing") acts.push(`<button class="btn btn-primary" data-act="return" data-id="${b.id}">Retour : état des lieux</button>`, `<button class="btn" data-act="extend" data-id="${b.id}">Prolonger</button>`);
   if (["pending","confirmed"].includes(b.status)) acts.push(`<button class="btn" data-act="edit" data-id="${b.id}">Modifier</button>`, `<button class="btn btn-danger" data-act="cancel" data-id="${b.id}">Annuler</button>`);
-  acts.push(`<button class="btn" data-act="print" data-id="${b.id}">${IC.print}Contrat</button>`);
+  if (b.status !== "cancelled") acts.push(`<button class="btn" data-act="pdf" data-id="${b.id}">${IC.doc}Contrat PDF</button>`);
   const msg = b.status === "pending" || b.status === "confirmed"
     ? `Bonjour ${cl?.name?.split(" ")[0]}, votre réservation ${carName(c)} du ${fmtDT(b.start)} au ${fmtDT(b.end)} est confirmée. Total : ${dh(b.total)}. À bientôt — ${db.agency.name}`
     : `Bonjour ${cl?.name?.split(" ")[0]}, ${db.agency.name} vous contacte au sujet de votre location ${carName(c)}.`;
+  const hoLine = (h, label) => h ? `<div class="sumline"><span>${label} · ${fmtDT(h.at)}</span><b>${h.km.toLocaleString("fr-FR")} km · ${FUEL[h.fuel]}</b></div>
+      <div class="muted" style="font-size:.82rem">${h.damages.length} dégât(s) noté(s) · ${h.photos.length} photo(s) · ${h.signature || h.demo ? `signé par ${esc(h.signer)}` : "non signé"}</div>` : "";
+  const newDmg = r ? r.damages.filter(d => d.isNew).length : 0;
   openDrawer(`${esc(carName(c))}`, `
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${stBk(b)}<span class="muted">Réservée le ${fmtDY(b.createdAt)} · ${esc(b.source)}</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${stBk(b)}${b.status !== "cancelled" ? depChip(b) : ""}<span class="muted">Réservée le ${fmtDY(b.createdAt)} · ${esc(b.source)}</span></div>
+    ${isLate(b) ? `<div class="err">En retard de ${lateDays(b)} jour(s) : ${dh(lateFee(b))} à ajouter au retour.</div>` : ""}
     <div class="box"><h4>Client</h4><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b style="color:var(--ivory)">${esc(cl?.name)}</b>${cl?.blacklisted?` <span class="st st-late">Liste noire</span>`:""}<div class="muted num" style="font-size:.85rem">${esc(cl?.phone)}${cl?.cin ? ` · CIN ${esc(cl.cin)}` : cl?.passport ? ` · Passeport ${esc(cl.passport)}` : ""}</div></div>
       <a class="btn btn-sm btn-wa" target="_blank" rel="noopener" href="${waLink(cl?.phone, msg)}">${IC.wa}WhatsApp</a></div></div>
     <div class="box"><h4>Location</h4><dl class="kv">
       <dt>Départ</dt><dd class="num">${fmtDT(b.start)}</dd><dt>Retour</dt><dd class="num" ${isLate(b)?'style="color:#ff8a8e"':""}>${fmtDT(b.end)}</dd>
-      <dt>Durée</dt><dd>${n} jour(s)</dd><dt>Lieu</dt><dd>${esc(b.pickup)}</dd><dt>Voiture</dt><dd class="num">${esc(c?.plate)}</dd>
-      ${b.kmOut!=null ? `<dt>Km départ</dt><dd class="num">${b.kmOut.toLocaleString("fr-FR")}</dd>` : ""}${b.kmIn!=null ? `<dt>Km retour</dt><dd class="num">${b.kmIn.toLocaleString("fr-FR")} (${(b.kmIn-b.kmOut).toLocaleString("fr-FR")} km)</dd>` : ""}
-      <dt>Caution</dt><dd class="num">${dh(b.deposit)}</dd></dl></div>
-    <div class="box"><h4>Paiement</h4><div class="money"><div><small>Total</small><b>${dh(b.total)}</b></div><div><small>Payé</small><b>${dh(b.paid)}</b></div><div class="${due(b)?"due":""}"><small>Reste</small><b>${b.status==="cancelled" ? "—" : dh(due(b))}</b></div></div>
-      <div class="muted" style="font-size:.8rem;margin-top:8px">${n} j × ${dh(b.pricePerDay)}${b.extras ? ` + ${dh(b.extras)} de frais` : ""}</div></div>
+      <dt>Durée</dt><dd>${n} jour(s)</dd><dt>Lieu</dt><dd>${esc(b.pickup)}</dd><dt>Voiture</dt><dd class="num">${esc(c?.plate)}</dd></dl></div>
+    <div class="box"><h4>État des lieux</h4>
+      ${o ? hoLine(o, "Départ") : `<div class="muted" style="font-size:.88rem">Fait au moment du départ : kilométrage, carburant, photos, dégâts et signature du client.</div>`}
+      ${r ? `<div style="height:8px"></div>${hoLine(r, "Retour")}<div class="sumline"><span>Distance parcourue</span><b>${(r.km - o.km).toLocaleString("fr-FR")} km</b></div>${newDmg ? `<div class="err" style="margin-top:6px">${newDmg} nouveau(x) dégât(s) au retour.</div>` : ""}` : ""}
+      ${o ? `<button class="btn btn-sm" style="margin-top:10px" data-act="handover" data-id="${b.id}">Voir l'état des lieux${o.photos.length || r?.photos.length ? " et les photos" : ""}</button>` : ""}</div>
+    <div class="box"><h4>Paiements</h4>
+      <div class="money"><div><small>Total</small><b>${dh(b.total)}</b></div><div><small>Payé</small><b>${dh(b.paid)}</b></div><div class="${due(b) && b.status !== "cancelled" ? "due" : ""}"><small>Reste</small><b>${b.status==="cancelled" ? "—" : dh(due(b))}</b></div></div>
+      <div class="muted" style="font-size:.8rem;margin:8px 0">${n} j × ${dh(b.pricePerDay)}${b.extras ? ` + ${dh(b.extras)} de frais` : ""}</div>
+      <div class="ledger">${(b.payments || []).map(p => `<div class="lg ${p.kind}"><span>${fmtD(p.date)} · ${esc(p.method)}${p.note ? ` · ${esc(p.note)}` : ""}</span><b>${p.kind === "refund" ? "−" : "+"}${dh(p.amount)}</b></div>`).join("") || `<div class="muted" style="font-size:.85rem">Aucun paiement pour l'instant.</div>`}</div>
+      <div class="toolbar" style="margin-top:10px">${b.status !== "cancelled" && due(b) > 0 ? `<button class="btn btn-sm btn-primary" data-act="pay" data-id="${b.id}">${IC.cash}Encaisser</button>` : ""}${b.paid > 0 ? `<button class="btn btn-sm" data-act="refund" data-id="${b.id}">Rembourser</button>` : ""}</div></div>
+    ${b.status !== "cancelled" ? `<div class="box"><h4>Caution</h4><div class="sumline"><span>${depChip(b)}</span><b>${dh(b.deposit)}</b></div>
+      ${b.depositKept ? `<div class="muted" style="font-size:.82rem">${dh(b.depositKept)} retenus sur la caution.</div>` : ""}
+      <div class="toolbar" style="margin-top:8px">${(b.depositStatus || "none") === "none" && ["confirmed","ongoing"].includes(b.status) ? `<button class="btn btn-sm" data-act="depin" data-id="${b.id}">Caution reçue</button>` : ""}${b.depositStatus === "held" ? `<button class="btn btn-sm" data-act="depout" data-id="${b.id}">Rendre / retenir la caution</button>` : ""}</div></div>` : ""}
     ${b.notes ? `<div class="box"><h4>Notes</h4><div style="white-space:pre-wrap">${esc(b.notes)}</div></div>` : ""}
   `, acts.join(""));
   bindActs($("#drawer"));
@@ -1198,7 +1453,7 @@ function bookingForm(id, preset = {}){
       <div class="f newcl"><label for="fL">Permis n°</label><input class="input" id="fL"></div>
       <div class="f"><label for="fPr">Prix / jour (DH)</label><input class="input num" id="fPr" type="number" min="0" value="${b ? b.pricePerDay : carById(carId).price}"></div>
       <div class="f"><label for="fX">Frais en plus (DH)</label><input class="input num" id="fX" type="number" min="0" value="${b ? b.extras : 0}"><span class="help">Livraison, siège bébé, 2e conducteur…</span></div>
-      <div class="f"><label for="fPay">Avance payée (DH)</label><input class="input num" id="fPay" type="number" min="0" value="${b ? b.paid : 0}"></div>
+      ${b ? "" : `<div class="f"><label for="fPay">Avance payée (DH)</label><input class="input num" id="fPay" type="number" min="0" value="0"></div>`}
       <div class="f"><label for="fDep">Caution (DH)</label><input class="input num" id="fDep" type="number" min="0" step="500" value="${b ? b.deposit : db.agency.deposit}"></div>
       <div class="f"><label for="fPk">Lieu de remise</label><select class="input" id="fPk">${["Agence","Aéroport Mohammed V","Gare Casa-Port","Livraison à domicile"].map(p => `<option ${b && b.pickup===p?"selected":""}>${p}</option>`).join("")}</select></div>
       <div class="f"><label for="fSrc">Source</label><select class="input" id="fSrc">${["Agence","WhatsApp","Téléphone","Site web"].map(p => `<option ${b && b.source===p?"selected":""}>${p}</option>`).join("")}</select></div>
@@ -1214,13 +1469,14 @@ function bookingForm(id, preset = {}){
     const total = n * (+$("#fPr").value || 0) + (+$("#fX").value || 0);
     const cf = s && e ? conflicts($("#fCar").value, s, e, id) : { bk:[], mt:[] };
     const cl = clientById($("#fCl").value);
-    $("#fSum").innerHTML = `<h4>Résumé</h4><div class="money"><div><small>Durée</small><b>${n} j</b></div><div><small>Total</small><b>${dh(total)}</b></div><div class="${total - (+$("#fPay").value||0) > 0 ? "due":""}"><small>Reste</small><b>${dh(Math.max(0, total - (+$("#fPay").value||0)))}</b></div></div>
+    const paidNow = b ? b.paid : (+$("#fPay").value || 0);
+    $("#fSum").innerHTML = `<h4>Résumé</h4><div class="money"><div><small>Durée</small><b>${n} j</b></div><div><small>Total</small><b>${dh(total)}</b></div><div class="${total - paidNow > 0 ? "due":""}"><small>Reste</small><b>${dh(Math.max(0, total - paidNow))}</b></div></div>
       ${cf.bk.length || cf.mt.length ? `<div class="err" style="margin-top:10px">Voiture déjà prise : ${[...cf.bk.map(x => `${esc(clientById(x.clientId)?.name)} (${fmtD(x.start)} → ${fmtD(x.end)})`), ...cf.mt.map(m => `maintenance (${fmtD(m.from)} → ${fmtD(m.to)})`)].join(", ")}.</div>` : n ? `<div style="margin-top:10px;color:#3cc796;font-size:.85rem;font-weight:600">✓ Voiture disponible sur cette période</div>` : ""}
       ${cl?.blacklisted ? `<div class="err" style="margin-top:10px">Ce client est sur la liste noire : ${esc(cl.notes || "voir sa fiche")}.</div>` : ""}`;
   };
   $("#fCar").onchange = () => { $("#fPr").value = carById($("#fCar").value).price; sync(); };
   $("#fS").onchange = () => { if (new Date($("#fE").value) <= new Date($("#fS").value)) $("#fE").value = iso(addDays(new Date($("#fS").value), 1)); sync(); };
-  ["#fE","#fCl","#fPr","#fX","#fPay"].forEach(s => { $(s).oninput = sync; $(s).onchange = sync; });
+  ["#fE","#fCl","#fPr","#fX","#fPay"].forEach(s => { const el = $(s); if (el){ el.oninput = sync; el.onchange = sync; } });
   sync();
   $("#fCancel").onclick = closeDrawer;
   $("#fSave").onclick = () => {
@@ -1238,70 +1494,232 @@ function bookingForm(id, preset = {}){
       db.clients.push(cl); clientId = cl.id;
     }
     const n = daysBetween(s, e), price = +$("#fPr").value || 0, extras = +$("#fX").value || 0;
-    const data = { carId, clientId, start:s, end:e, pricePerDay:price, extras, total: n*price + extras, paid: Math.min(+$("#fPay").value || 0, n*price + extras), deposit:+$("#fDep").value || 0, pickup:$("#fPk").value, source:$("#fSrc").value, notes:$("#fNo").value.trim() };
-    if (b) Object.assign(b, data);
-    else db.bookings.push({ id:uid("bk"), ...data, status:$("#fSt").value, createdAt:iso(new Date()), kmOut:null, kmIn:null });
+    const data = { carId, clientId, start:s, end:e, pricePerDay:price, extras, total: n*price + extras, deposit:+$("#fDep").value || 0, pickup:$("#fPk").value, source:$("#fSrc").value, notes:$("#fNo").value.trim() };
+    if (b) { Object.assign(b, data); syncPaid(b); }
+    else {
+      const nb = { id:uid("bk"), ...data, paid:0, payments:[], depositStatus:"none", depositKept:0, status:$("#fSt").value, createdAt:iso(new Date()), kmOut:null, kmIn:null, handover:null };
+      addPayment(nb, Math.min(+$("#fPay").value || 0, data.total), "Espèces", "pay", "Avance");
+      db.bookings.push(nb);
+    }
     refresh(); closeDrawer(); toast(b ? "Réservation modifiée" : "Réservation créée");
   };
 }
 
-/* --- departure / return / payment / extend --- */
-function pickupForm(id){
+/* --- digital handover (état des lieux): km, fuel, photos, damage, equipment, money, client signature --- */
+function pickupForm(id){ handoverForm(id, "out"); }
+function returnForm(id){ handoverForm(id, "in"); }
+function handoverForm(id, phase){
   const b = db.bookings.find(x => x.id === id), c = carById(b.carId), cl = clientById(b.clientId);
-  const busyNow = db.bookings.find(x => x.carId === c.id && x.status === "ongoing");
-  openDrawer("Départ de la voiture", `
-    <div class="box"><b style="color:var(--ivory)">${esc(carName(c))} · ${esc(c.plate)}</b><div class="muted">${esc(cl?.name)} · retour prévu ${fmtDT(b.end)}</div></div>
-    ${busyNow ? `<div class="err">Attention : cette voiture est encore chez ${esc(clientById(busyNow.clientId)?.name)} (retour prévu ${fmtDT(busyNow.end)}).</div>` : ""}
-    ${carMaintNow(c) ? `<div class="err">Cette voiture est en maintenance : ${esc(carMaintNow(c).reason)}.</div>` : ""}
-    <form class="form" novalidate>
-      <div class="f"><label for="pKm">Kilométrage au départ</label><input class="input num" id="pKm" type="number" value="${c.km}"></div>
-      <div class="f"><label for="pFuel">Carburant</label><select class="input" id="pFuel"><option>Plein</option><option>3/4</option><option>1/2</option><option>1/4</option></select></div>
-      <div class="f"><label for="pPay">Montant encaissé maintenant (DH)</label><input class="input num" id="pPay" type="number" min="0" value="${due(b)}"><span class="help">Reste à payer : ${dh(due(b))}</span></div>
-      <div class="f"><label for="pDep">Caution reçue (DH)</label><input class="input num" id="pDep" type="number" min="0" value="${b.deposit}"></div>
-      <div class="f full"><label><input type="checkbox" id="pDocs" checked> Permis et pièce d'identité vérifiés</label></div>
-    </form>`, `<button class="btn btn-primary" id="pOk">Valider le départ</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
-  $("#pOk").onclick = () => {
-    b.status = "ongoing"; b.kmOut = +$("#pKm").value || c.km; c.km = Math.max(c.km, b.kmOut);
-    b.paid = Math.min(b.total, b.paid + (+$("#pPay").value || 0)); b.deposit = +$("#pDep").value || 0;
-    b.notes = [b.notes, `Départ : carburant ${$("#pFuel").value}.`].filter(Boolean).join("\n");
-    refresh(); closeDrawer(); toast(`${c.model} est partie avec ${cl?.name}`);
+  const isOut = phase === "out", prev = b.handover?.out;
+  if (isOut){
+    // a car can only leave if it is really here: no other client, no maintenance block (no overlapping rentals)
+    const busyNow = db.bookings.find(x => x.carId === c.id && x.status === "ongoing" && x.id !== b.id);
+    const mt = carMaintNow(c);
+    if (busyNow || mt){
+      openDrawer("Départ impossible", `<div class="err">${busyNow ? `Cette voiture est encore chez ${esc(clientById(busyNow.clientId)?.name)} (retour prévu ${fmtDT(busyNow.end)}). Faites d'abord son retour.` : `Cette voiture est immobilisée : ${esc(mt.reason)} (jusqu'au ${fmtD(mt.to)}).`}</div>`,
+        busyNow ? `<button class="btn btn-primary" id="goRet">Faire le retour de ${esc(clientById(busyNow.clientId)?.name)}</button>` : "");
+      if (busyNow) $("#goRet").onclick = () => handoverForm(busyNow.id, "in");
+      return;
+    }
+  }
+  const late = isOut ? 0 : lateDays(b);
+  const st = { fuel: isOut ? 8 : (prev?.fuel ?? 8), photos: [], damages: isOut ? [] : (prev?.damages || []).map(d => ({ ...d, old:true })) };
+  const slots = ["Avant", "Arrière", "Côté gauche", "Côté droit"];
+  const kmDefault = isOut ? c.km : (prev?.km || c.km) + 120 * daysBetween(b.start, b.end);
+  const camIc = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  openDrawer(isOut ? "Départ · état des lieux" : "Retour · état des lieux", `
+    <div class="box"><b style="color:var(--ivory)">${esc(carName(c))} · ${esc(c.plate)}</b><div class="muted">${esc(cl?.name)} · ${isOut ? `retour prévu ${fmtDT(b.end)}` : `parti le ${fmtDT(b.start)}`}</div></div>
+    ${late ? `<div class="err">Retour en retard de ${late} jour(s) : ${dh(late * b.pricePerDay)} ajoutés.</div>` : ""}
+    <section class="ho-sec"><h4><span class="ho-n">1</span>Compteur et carburant</h4>
+      ${!isOut && prev ? `<div class="hint">Au départ : ${prev.km.toLocaleString("fr-FR")} km · carburant ${FUEL[prev.fuel]}</div>` : ""}
+      <div class="f"><label for="hKm">Kilométrage</label><input class="input num" id="hKm" type="number" inputmode="numeric" min="0" value="${kmDefault}"></div>
+      <div class="f"><label>Carburant · <span id="hFuelTxt">${FUEL[st.fuel]}</span></label><div class="fuel" id="hFuel">${FUEL.map((_, i) => `<button type="button" data-fuel="${i}" aria-label="${FUEL[i]}" class="${i <= st.fuel ? "on" : ""}"></button>`).join("")}</div><div class="fuel-lbl"><span>Vide</span><span>1/2</span><span>Plein</span></div></div>
+    </section>
+    <section class="ho-sec"><h4><span class="ho-n">2</span>Photos de la voiture</h4>
+      <div class="hint">Prenez les 4 côtés (et les détails abîmés). Les photos restent dans ce navigateur.</div>
+      <div class="photos" id="hPhotos">${[...slots, "Autre"].map(l => `<label class="ph-slot" data-slot="${l}">${camIc}${l}<input type="file" accept="image/*" capture="environment"></label>`).join("")}</div>
+      ${!isOut && prev?.photos?.length ? `<div class="hint">Photos du départ :</div><div class="photos">${prev.photos.map(ph => `<div class="ph-thumb"><img data-photo="${ph.id}" alt=""><span class="lbl">${esc(ph.label)}</span></div>`).join("")}</div>` : ""}
+    </section>
+    <section class="ho-sec"><h4><span class="ho-n">3</span>Dégâts</h4>
+      <div class="hint">Touchez la voiture là où il y a une rayure, une bosse ou un éclat.${!isOut ? " Les points gris ont été notés au départ." : ""}</div>
+      <div class="diagram edit" id="hDgm"></div>
+      <div class="items" id="hDmgList" style="gap:6px"></div>
+    </section>
+    <section class="ho-sec"><h4><span class="ho-n">4</span>Équipements</h4>
+      <div class="checks">${Object.entries(EQUIP).map(([k, v]) => `<label><input type="checkbox" data-eq="${k}" ${isOut || prev?.equipment?.[k] !== false ? "checked" : ""}>${v}</label>`).join("")}</div>
+    </section>
+    <section class="ho-sec"><h4><span class="ho-n">5</span>${isOut ? "Paiement et caution" : "Frais, paiement et caution"}</h4>
+      ${isOut ? `
+      <div class="form"><div class="f"><label for="hPay">Encaissé maintenant (DH)</label><input class="input num" id="hPay" type="number" min="0" value="${due(b)}"><span class="help">Reste à payer : ${dh(due(b))}</span></div>
+      <div class="f"><label for="hMethod">Moyen</label><select class="input" id="hMethod"><option>Espèces</option><option>Carte</option><option>Virement</option></select></div>
+      <div class="f"><label for="hDep">Caution (DH)</label><input class="input num" id="hDep" type="number" min="0" step="500" value="${b.deposit}"></div>
+      <div class="f" style="align-self:end"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.9rem;color:var(--text)"><input type="checkbox" id="hDepIn" ${b.depositStatus === "held" ? "checked disabled" : "checked"}> Caution reçue</label></div></div>`
+      : `
+      <div class="form"><div class="f"><label for="hDmgFee">Frais de dégâts (DH)</label><input class="input num" id="hDmgFee" type="number" min="0" value="0"></div>
+      <div class="f"><label for="hOther">Autres frais (DH)</label><input class="input num" id="hOther" type="number" min="0" value="0"></div></div>
+      <div class="box" id="hBill"></div>
+      <div class="f"><label>Caution de ${dh(b.deposit)}</label><div class="radio-list">
+        <label><input type="radio" name="hDep" value="return" checked> Rendre toute la caution</label>
+        <label><input type="radio" name="hDep" value="keep"> Retenir le reste à payer sur la caution</label></div></div>
+      <div class="form"><div class="f"><label for="hPay">Encaissé maintenant (DH)</label><input class="input num" id="hPay" type="number" min="0"></div>
+      <div class="f"><label for="hMethod">Moyen</label><select class="input" id="hMethod"><option>Espèces</option><option>Carte</option><option>Virement</option></select></div></div>`}
+    </section>
+    <section class="ho-sec"><h4><span class="ho-n">6</span>Confirmation du client</h4>
+      <div class="f"><label for="hSigner">Nom du client</label><input class="input" id="hSigner" value="${esc(cl?.name)}"></div>
+      <div class="sig"><canvas id="hSig"></canvas><span class="ph-txt">Le client signe ici avec le doigt</span><button type="button" class="btn btn-sm clr" id="hSigClr">Effacer</button></div>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:.9rem;cursor:pointer"><input type="checkbox" id="hAgree" style="margin-top:3px"> Le client confirme l'état du véhicule ci-dessus (kilométrage, carburant, photos et dégâts).</label>
+      <div class="f full hidden" id="hErr"></div>
+    </section>`, `<button class="btn btn-primary btn-lg" id="hOk">${isOut ? "Valider le départ" : "Valider le retour"}</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
+
+  hydratePhotos($("#drawer"));
+  const pad = sigPad($("#hSig")); $("#hSigClr").onclick = () => pad.clear();
+  $("#hSig").addEventListener("pointerdown", () => $("#hErr").classList.add("hidden"));
+  $$("#hFuel button").forEach(btn => btn.onclick = () => { st.fuel = +btn.dataset.fuel; $$("#hFuel button").forEach(x => x.classList.toggle("on", +x.dataset.fuel <= st.fuel)); $("#hFuelTxt").textContent = FUEL[st.fuel]; bill(); });
+  // photos: compressed, stored in IndexedDB, shown in their slot
+  $$("#hPhotos .ph-slot").forEach(slot => slot.querySelector("input").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    slot.classList.add("busy");
+    try {
+      const data = await compressImage(f), pid = await photoPut(data), label = slot.dataset.slot;
+      if (label === "Autre"){ const t = document.createElement("div"); t.className = "ph-thumb"; t.innerHTML = `<img alt="" src="${data}"><span class="lbl">Détail</span>`; slot.before(t); st.photos.push({ id:pid, label:"Détail" }); }
+      else { st.photos = st.photos.filter(p => p.label !== label); st.photos.push({ id:pid, label }); slot.classList.add("has"); slot.querySelector("img")?.remove(); slot.insertAdjacentHTML("afterbegin", `<img alt="" src="${data}"><span class="lbl">${label}</span>`); }
+    } catch(err){ toast("Photo impossible à lire"); }
+    slot.classList.remove("busy"); e.target.value = "";
+  });
+  // damage marks
+  const drawDmg = () => {
+    const marks = st.damages.map((d, i) => ({ ...d, n: i + 1 }));
+    $("#hDgm").innerHTML = carSvg(marks, "hSvg");
+    $("#hDmgList").innerHTML = marks.length ? marks.map((d, i) => `<div class="dmg"><span class="dmg-n ${d.old ? "old" : ""}">${d.n}</span>${d.old ? `<span style="flex:1">${esc(d.note || "Dégât noté au départ")}</span><span class="muted" style="font-size:.78rem">départ</span>`
+      : `<input class="input" data-dnote="${i}" placeholder="Rayure, bosse, éclat…" value="${esc(d.note || "")}"><button type="button" class="btn btn-sm btn-ghost icon-btn" data-ddel="${i}" aria-label="Supprimer ce dégât">${IC.x}</button>`}</div>`).join("")
+      : `<div class="muted" style="font-size:.85rem">Aucun dégât noté.</div>`;
+    $("#hSvg").onclick = e => {
+      const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 200, y = (e.clientY - r.top) / r.height * 380;
+      if (x < 22 || x > 178 || y < 18 || y > 362) return;
+      st.damages.push({ x: Math.round(x), y: Math.round(y), note:"", isNew: !isOut }); drawDmg();
+      $(`[data-dnote="${st.damages.length - 1}"]`)?.focus();
+    };
+    $$("[data-dnote]").forEach(inp => inp.oninput = () => { st.damages[+inp.dataset.dnote].note = inp.value; });
+    $$("[data-ddel]").forEach(btn => btn.onclick = () => { st.damages.splice(+btn.dataset.ddel, 1); drawDmg(); });
+  };
+  drawDmg();
+  // return bill: late days + missing fuel + damages + other, minus what is already paid
+  const fees = () => isOut ? { lateF:0, fuelF:0, dmgF:0, other:0, extra:0 } : (() => {
+    const lateF = late * b.pricePerDay, fuelF = Math.max(0, (prev?.fuel ?? 8) - st.fuel) * FUEL_PRICE, dmgF = +$("#hDmgFee").value || 0, other = +$("#hOther").value || 0;
+    return { lateF, fuelF, dmgF, other, extra: lateF + fuelF + dmgF + other };
+  })();
+  function bill(){
+    if (isOut) return;
+    const f = fees(), toPay = due(b) + f.extra, keep = $('input[name="hDep"]:checked').value === "keep" ? Math.min(b.deposit, toPay) : 0;
+    $("#hBill").innerHTML = `<div class="sumline"><span>Reste de la location</span><b>${dh(due(b))}</b></div>
+      ${f.lateF ? `<div class="sumline"><span>Retard (${late} j × ${dh(b.pricePerDay)})</span><b>${dh(f.lateF)}</b></div>` : ""}
+      ${f.fuelF ? `<div class="sumline"><span>Carburant manquant (${(prev?.fuel ?? 8) - st.fuel}/8 × ${FUEL_PRICE} DH)</span><b>${dh(f.fuelF)}</b></div>` : ""}
+      ${f.dmgF ? `<div class="sumline"><span>Dégâts</span><b>${dh(f.dmgF)}</b></div>` : ""}${f.other ? `<div class="sumline"><span>Autres frais</span><b>${dh(f.other)}</b></div>` : ""}
+      ${keep ? `<div class="sumline"><span>Retenu sur la caution</span><b>−${dh(keep)}</b></div>` : ""}
+      <div class="sumline total"><span>À payer maintenant</span><b>${dh(toPay - keep)}</b></div>
+      <div class="sumline"><span>Caution rendue au client</span><b>${dh(b.deposit - keep)}</b></div>`;
+    $("#hPay").value = toPay - keep;
+  }
+  if (!isOut){ ["#hDmgFee","#hOther"].forEach(sel => $(sel).oninput = bill); $$('input[name="hDep"]').forEach(r => r.onchange = bill); bill(); }
+
+  $("#hOk").onclick = async () => {
+    const err = m => { const e = $("#hErr"); e.className = "f full err"; e.textContent = m; e.scrollIntoView({ block:"nearest" }); };
+    const km = +$("#hKm").value;
+    if (!km || km < (isOut ? 0 : prev?.km || 0)) return err(isOut ? "Indiquez le kilométrage." : `Le kilométrage doit être au moins ${(prev?.km || 0).toLocaleString("fr-FR")} km (départ).`);
+    if (pad.isEmpty()) return err("Le client doit signer avant de valider.");
+    if (!$("#hAgree").checked) return err("Cochez la confirmation du client.");
+    $("#hOk").disabled = true;
+    const signature = await photoPut(pad.data());
+    const rec = { at: iso(new Date()), km, fuel: st.fuel, photos: st.photos, damages: st.damages.map(({ old, ...d }) => d),
+      equipment: Object.fromEntries($$("[data-eq]").map(x => [x.dataset.eq, x.checked])), signer: $("#hSigner").value.trim() || cl?.name, signature };
+    if (isOut){
+      b.handover = { out: rec }; b.status = "ongoing"; b.kmOut = km; c.km = Math.max(c.km, km);
+      addPayment(b, $("#hPay").value, $("#hMethod").value, "pay", "Au départ");
+      b.deposit = +$("#hDep").value || 0;
+      if ($("#hDepIn").checked && b.deposit) b.depositStatus = "held";
+      refresh(); closeDrawer(); toast(`${c.model} est partie avec ${cl?.name} · état des lieux signé`);
+    } else {
+      const f = fees();
+      b.handover.in = rec; b.extras += f.extra; b.total += f.extra; b.status = "completed"; b.kmIn = km; c.km = Math.max(c.km, km);
+      if (late) b.end = iso(new Date());
+      const keepWanted = $('input[name="hDep"]:checked').value === "keep" && b.depositStatus === "held";
+      const keep = keepWanted ? Math.min(b.deposit, due(b)) : 0;
+      if (keep) addPayment(b, keep, "Caution", "pay", "Retenue sur caution");
+      addPayment(b, $("#hPay").value, $("#hMethod").value, "pay", "Au retour");
+      if (b.depositStatus === "held"){ b.depositKept = keep; b.depositStatus = !keep ? "returned" : keep >= b.deposit ? "kept" : "partial"; }
+      const nd = rec.damages.filter(d => d.isNew);
+      b.notes = [b.notes, f.extra ? `Retour : ${[f.lateF && `retard ${dh(f.lateF)}`, f.fuelF && `carburant ${dh(f.fuelF)}`, f.dmgF && `dégâts ${dh(f.dmgF)}`, f.other && `autres ${dh(f.other)}`].filter(Boolean).join(", ")}.` : "", nd.length ? `Nouveaux dégâts : ${nd.map(d => d.note || "sans détail").join(", ")}.` : ""].filter(Boolean).join("\n");
+      refresh(); closeDrawer(); toast(`${c.model} est de retour${due(b) ? ` · reste ${dh(due(b))}` : ""}`);
+    }
   };
 }
-function returnForm(id){
-  const b = db.bookings.find(x => x.id === id), c = carById(b.carId), cl = clientById(b.clientId);
-  const lateDays = isLate(b) ? daysBetween(b.end, new Date()) : 0;
-  openDrawer("Retour de la voiture", `
-    <div class="box"><b style="color:var(--ivory)">${esc(carName(c))} · ${esc(c.plate)}</b><div class="muted">${esc(cl?.name)} · prévu ${fmtDT(b.end)}</div></div>
-    ${lateDays ? `<div class="err">Retour en retard de ${lateDays} jour(s) : ${dh(lateDays * b.pricePerDay)} ajoutés par défaut.</div>` : ""}
-    <form class="form" novalidate>
-      <div class="f"><label for="rKm">Kilométrage au retour</label><input class="input num" id="rKm" type="number" value="${(b.kmOut || c.km) + 120*daysBetween(b.start, b.end)}"></div>
-      <div class="f"><label for="rFuel">Carburant</label><select class="input" id="rFuel"><option>Plein</option><option>3/4</option><option>1/2</option><option>1/4</option></select></div>
-      <div class="f"><label for="rX">Frais supplémentaires (DH)</label><input class="input num" id="rX" type="number" min="0" value="${lateDays * b.pricePerDay}"><span class="help">Retard, carburant, dégâts…</span></div>
-      <div class="f"><label for="rPay">Montant encaissé maintenant (DH)</label><input class="input num" id="rPay" type="number" min="0" value="${due(b) + lateDays * b.pricePerDay}"></div>
-      <div class="f full"><label for="rNote">État de la voiture</label><textarea class="input" id="rNote" placeholder="RAS, rayure porte arrière…"></textarea></div>
-      <div class="f full"><label><input type="checkbox" id="rDep" checked> Caution rendue au client</label></div>
-    </form>`, `<button class="btn btn-primary" id="rOk">Valider le retour</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
-  $("#rX").oninput = () => { $("#rPay").value = due(b) + (+$("#rX").value || 0); };
-  $("#rOk").onclick = () => {
-    const extra = +$("#rX").value || 0;
-    b.extras += extra; b.total += extra; b.status = "completed"; b.kmIn = +$("#rKm").value || null;
-    if (b.kmIn) c.km = Math.max(c.km, b.kmIn);
-    b.paid = Math.min(b.total, b.paid + (+$("#rPay").value || 0));
-    if (lateDays) b.end = iso(new Date());
-    const note = $("#rNote").value.trim();
-    b.notes = [b.notes, `Retour : carburant ${$("#rFuel").value}.${note ? " " + note : ""}${$("#rDep").checked ? "" : " Caution gardée."}`].filter(Boolean).join("\n");
-    refresh(); closeDrawer(); toast(`${c.model} est de retour${due(b) ? ` · reste ${dh(due(b))}` : ""}`);
-  };
+
+/* départ vs retour, side by side */
+function handoverView(id){
+  const b = db.bookings.find(x => x.id === id), c = carById(b.carId), o = b.handover?.out, r = b.handover?.in;
+  if (!o) return;
+  const col = (h, t) => h ? `<div><h5>${t}</h5><span>${fmtDT(h.at)}</span><span><b>${h.km.toLocaleString("fr-FR")}</b> km</span><span>Carburant <b>${FUEL[h.fuel]}</b></span>
+    <span>${h.damages.length} dégât(s)</span><span>${Object.entries(EQUIP).filter(([k]) => h.equipment?.[k] === false).map(([, v]) => `Manque : ${v}`).join(", ") || "Équipements complets"}</span><span>Signé par ${esc(h.signer)}</span></div>` : `<div><h5>${t}</h5><span class="muted">Pas encore fait</span></div>`;
+  const marks = [...(o.damages || []).map((d, i) => ({ ...d, n: i + 1, old: !!r })), ...(r ? r.damages.filter(d => d.isNew).map((d, i) => ({ ...d, n: o.damages.length + i + 1 })) : [])];
+  const photos = (h, t) => h?.photos?.length ? `<div class="hint" style="font-size:.82rem;color:var(--muted)">${t}</div><div class="photos">${h.photos.map(ph => `<div class="ph-thumb"><img data-photo="${ph.id}" alt="${esc(ph.label)}"><span class="lbl">${esc(ph.label)}</span></div>`).join("")}</div>` : "";
+  const sig = h => h?.signature ? `<img class="sig-img" data-sigph="${h.signature}" alt="Signature de ${esc(h.signer)}">` : "";
+  openDrawer(`État des lieux · ${esc(c.model)}`, `
+    <div class="compare">${col(o, "Départ")}${col(r, "Retour")}</div>
+    ${r ? `<div class="sumline"><span>Distance parcourue</span><b>${(r.km - o.km).toLocaleString("fr-FR")} km</b></div>` : ""}
+    <div class="box"><h4>Dégâts</h4><div class="diagram">${carSvg(marks)}</div>
+      <div class="items" style="gap:6px;margin-top:8px">${marks.map(m => `<div class="dmg"><span class="dmg-n ${m.old || !r ? "old" : ""}">${m.n}</span><span>${esc(m.note || "Sans détail")}</span>${r && !m.old ? `<span class="st st-late" style="margin-left:auto">Nouveau</span>` : ""}</div>`).join("") || `<div class="muted">Aucun dégât noté.</div>`}</div></div>
+    ${photos(o, "Photos au départ")}${photos(r, "Photos au retour")}
+    ${o.demo && !o.photos.length ? `<div class="muted" style="font-size:.82rem">Exemple de démo : les photos et signatures apparaissent pour les états des lieux faits dans ce navigateur.</div>` : ""}
+    ${o.signature || r?.signature ? `<div class="compare"><div><h5>Signature départ</h5>${sig(o)}</div><div><h5>Signature retour</h5>${sig(r) || `<span class="muted">—</span>`}</div></div>` : ""}`,
+    `<button class="btn btn-primary" data-act="pdf" data-id="${b.id}">${IC.doc}Contrat PDF</button>`);
+  hydratePhotos($("#drawer"));
+  $$("img[data-sigph]", $("#drawer")).forEach(async img => { img.src = await photoGet(img.dataset.sigph) || ""; });
+  bindActs($("#drawer"));
 }
-function payForm(id){
-  const b = db.bookings.find(x => x.id === id);
-  openDrawer("Encaisser un paiement", `
+
+/* --- payments, refunds, deposit --- */
+function payForm(id, kind = "pay"){
+  const b = db.bookings.find(x => x.id === id), refund = kind === "refund";
+  const max = refund ? b.paid : due(b);
+  openDrawer(refund ? "Rembourser le client" : "Encaisser un paiement", `
     <div class="box"><div class="money"><div><small>Total</small><b>${dh(b.total)}</b></div><div><small>Payé</small><b>${dh(b.paid)}</b></div><div class="due"><small>Reste</small><b>${dh(due(b))}</b></div></div></div>
-    <form class="form" novalidate><div class="f"><label for="yA">Montant (DH)</label><input class="input num" id="yA" type="number" min="0" value="${due(b)}"></div>
-    <div class="f"><label for="yM">Moyen</label><select class="input" id="yM"><option>Espèces</option><option>Carte</option><option>Virement</option></select></div></form>`,
-    `<button class="btn btn-primary" id="yOk">Encaisser</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
-  $("#yOk").onclick = () => { const a = Math.max(0, +$("#yA").value || 0); b.paid = Math.min(b.total, b.paid + a); b.notes = [b.notes, `Paiement ${dh(a)} (${$("#yM").value}) le ${fmtD(new Date())}.`].filter(Boolean).join("\n"); refresh(); closeDrawer(); toast(`${dh(a)} encaissés`); };
+    <form class="form" novalidate><div class="f"><label for="yA">Montant (DH)</label><input class="input num" id="yA" type="number" min="0" max="${max}" value="${max}"></div>
+    <div class="f"><label for="yM">Moyen</label><select class="input" id="yM"><option>Espèces</option><option>Carte</option><option>Virement</option></select></div>
+    <div class="f full"><label for="yN">Note</label><input class="input" id="yN" placeholder="${refund ? "Annulation, geste commercial…" : "Avance, solde…"}"></div>
+    <div class="f full hidden" id="yErr"></div></form>`,
+    `<button class="btn btn-primary" id="yOk">${refund ? "Rembourser" : "Encaisser"}</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
+  $("#yOk").onclick = () => {
+    const a = Math.round(+$("#yA").value || 0);
+    if (a <= 0 || a > max){ const e = $("#yErr"); e.className = "f full err"; e.textContent = `Montant entre 1 et ${dh(max)}.`; return; }
+    addPayment(b, a, $("#yM").value, kind, $("#yN").value.trim());
+    refresh(); closeDrawer(); toast(refund ? `${dh(a)} remboursés` : `${dh(a)} encaissés`);
+  };
 }
+function depositForm(id, mode){
+  const b = db.bookings.find(x => x.id === id);
+  if (mode === "in"){
+    openDrawer("Caution reçue", `<form class="form" novalidate><div class="f"><label for="dA">Montant (DH)</label><input class="input num" id="dA" type="number" min="0" step="500" value="${b.deposit}"></div>
+      <div class="f"><label for="dM">Moyen</label><select class="input" id="dM"><option>Espèces</option><option>Chèque</option><option>Empreinte carte</option></select></div></form>
+      <div class="muted" style="font-size:.85rem">La caution n'est pas un revenu : elle est rendue au client au retour, sauf retenue.</div>`,
+      `<button class="btn btn-primary" id="dOk">Enregistrer</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
+    $("#dOk").onclick = () => { b.deposit = +$("#dA").value || 0; b.depositStatus = "held"; b.notes = [b.notes, `Caution ${dh(b.deposit)} reçue (${$("#dM").value}) le ${fmtD(new Date())}.`].join("\n").trim(); refresh(); closeDrawer(); toast("Caution enregistrée"); };
+    return;
+  }
+  openDrawer("Rendre ou retenir la caution", `
+    <div class="box"><div class="sumline"><span>Caution en dépôt</span><b>${dh(b.deposit)}</b></div><div class="sumline"><span>Reste à payer sur la location</span><b>${dh(due(b))}</b></div></div>
+    <form class="form" novalidate><div class="f full"><label for="dK">Montant retenu (DH)</label><input class="input num" id="dK" type="number" min="0" max="${b.deposit}" value="${Math.min(b.deposit, due(b))}"><span class="help">0 = toute la caution est rendue. Ce qui est retenu paie d'abord le reste dû.</span></div>
+    <div class="f full"><label for="dR">Motif</label><input class="input" id="dR" placeholder="Reste à payer, dégâts, carburant…"></div></form>`,
+    `<button class="btn btn-primary" id="dOk">Valider</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
+  $("#dOk").onclick = () => {
+    const keep = Math.max(0, Math.min(b.deposit, Math.round(+$("#dK").value || 0)));
+    const reason = $("#dR").value.trim() || "Retenue sur caution";
+    if (keep > due(b)){ const extra = keep - due(b); b.extras += extra; b.total += extra; }
+    if (keep) addPayment(b, keep, "Caution", "pay", reason);
+    b.depositKept = keep; b.depositStatus = !keep ? "returned" : keep >= b.deposit ? "kept" : "partial";
+    refresh(); closeDrawer(); toast(keep ? `${dh(keep)} retenus, ${dh(b.deposit - keep)} rendus` : "Caution rendue");
+  };
+}
+
 function extendForm(id){
   const b = db.bookings.find(x => x.id === id);
   openDrawer("Prolonger la location", `
@@ -1319,21 +1737,86 @@ function extendForm(id){
 function cancelBooking(id){
   const b = db.bookings.find(x => x.id === id);
   if (!confirm(b.status === "pending" ? "Refuser cette demande ?" : "Annuler cette réservation ?")) return;
-  b.status = "cancelled"; refresh(); closeDrawer(); toast(b.paid ? `Réservation annulée · ${dh(b.paid)} à rembourser` : "Réservation annulée");
+  const paid = b.paid;
+  if (paid && confirm(`Le client a déjà payé ${dh(paid)}. Enregistrer le remboursement maintenant ?`)) addPayment(b, paid, "Espèces", "refund", "Remboursement annulation");
+  b.status = "cancelled"; refresh(); closeDrawer(); toast(b.paid ? `Réservation annulée · ${dh(b.paid)} encore à rembourser` : "Réservation annulée");
 }
-function printContract(id){
+async function contractPDF(id){
   const b = db.bookings.find(x => x.id === id), c = carById(b.carId), cl = clientById(b.clientId);
-  $("#printArea").innerHTML = `<h1>${esc(db.agency.name)} — Contrat de location</h1><div>${esc(db.agency.phone)} · Casablanca · Contrat n° ${esc(b.id.toUpperCase())}</div>
-    <table><tr><td><b>Client</b></td><td>${esc(cl?.name)}</td><td><b>Téléphone</b></td><td>${esc(cl?.phone)}</td></tr>
-    <tr><td><b>CIN / Passeport</b></td><td>${esc(cl?.cin || cl?.passport || "")}</td><td><b>Permis</b></td><td>${esc(cl?.licence || "")}</td></tr>
-    <tr><td><b>Voiture</b></td><td>${esc(carName(c))}</td><td><b>Immatriculation</b></td><td>${esc(c?.plate)}</td></tr>
-    <tr><td><b>Départ</b></td><td>${fmtDT(b.start)} · ${esc(b.pickup)}</td><td><b>Retour</b></td><td>${fmtDT(b.end)}</td></tr>
-    <tr><td><b>Km départ</b></td><td>${b.kmOut ?? ""}</td><td><b>Km retour</b></td><td>${b.kmIn ?? ""}</td></tr>
-    <tr><td><b>Prix</b></td><td>${daysBetween(b.start,b.end)} j × ${dh(b.pricePerDay)}${b.extras ? ` + ${dh(b.extras)}` : ""}</td><td><b>Total</b></td><td>${dh(b.total)} (payé ${dh(b.paid)})</td></tr>
-    <tr><td><b>Caution</b></td><td colspan="3">${dh(b.deposit)}</td></tr></table>
-    <p>Le locataire déclare avoir reçu le véhicule en bon état et s'engage à le rendre à la date et au lieu convenus, avec le même niveau de carburant.</p>
-    <div class="sig"><span>Signature de l'agence</span><span>Signature du client</span></div>`;
-  print();
+  let jsPDF;
+  try { jsPDF = await loadJsPDF(); } catch(e){ toast("Impossible de charger le générateur de PDF. Vérifiez la connexion."); return; }
+  toast("Création du contrat…");
+  const T = v => String(v ?? "").replace(/[  ]/g, " ").replace(/→/g, "au").replace(/−/g, "-").replace(/[^\x00-\xFF—–’…€]/g, "");
+  const doc = new jsPDF({ unit:"mm", format:"a4" }), W = 210, M = 14, ref = "SFC-" + b.id.slice(2).toUpperCase();
+  let y = 14;
+  const need = h => { if (y + h > 282){ doc.addPage(); y = 16; } };
+  const ink = (r, g, bl) => doc.setTextColor(r, g, bl);
+  const section = t => { need(14); y += 4; doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); ink(225, 38, 45); doc.text(T(t).toUpperCase(), M, y); doc.setDrawColor(225, 225, 228); doc.line(M, y + 1.8, W - M, y + 1.8); y += 7; ink(20, 20, 24); };
+  const kv = pairs => { for (let i = 0; i < pairs.length; i += 2){ need(6.5); [pairs[i], pairs[i + 1]].forEach((pr, j) => { if (!pr) return; const x = M + j * 93; doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); ink(110, 110, 118); doc.text(T(pr[0]), x, y); doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); ink(20, 20, 24); doc.text(T(pr[1]), x + 34, y, { maxWidth: 57 }); }); y += 6.5; } };
+  const para = (t, size = 8.5) => { doc.setFont("helvetica", "normal"); doc.setFontSize(size); ink(60, 60, 66); doc.splitTextToSize(T(t), W - 2 * M).forEach(l => { need(4.5); doc.text(l, M, y); y += 4.2; }); };
+
+  // header
+  doc.setFillColor(225, 38, 45); doc.rect(0, 0, W, 3, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(19); ink(20, 20, 24); doc.text(T(db.agency.name), M, y + 6);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); ink(110, 110, 118); doc.text(T(`${db.agency.phone} · Casablanca`), M, y + 11.5);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); ink(20, 20, 24); doc.text("CONTRAT DE LOCATION", W - M, y + 5, { align:"right" });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); ink(110, 110, 118); doc.text(T(`N° ${ref} · établi le ${fmtDY(new Date())}`), W - M, y + 10.5, { align:"right" });
+  y += 18;
+
+  section("Locataire");
+  kv([["Nom", cl?.name], ["Téléphone", cl?.phone], [cl?.cin ? "CIN" : "Passeport", cl?.cin || cl?.passport || "—"], ["Permis n°", cl?.licence || "—"], ["Ville", cl?.city || "—"]]);
+  section("Véhicule");
+  kv([["Voiture", carName(c)], ["Immatriculation", c?.plate], ["Année", c?.year], ["Boîte · carburant", `${c?.gear} · ${c?.fuel}`]]);
+  section("Location");
+  kv([["Départ", `${fmtDT(b.start)}`], ["Retour prévu", fmtDT(b.end)], ["Lieu de remise", b.pickup], ["Durée", `${daysBetween(b.start, b.end)} jour(s)`],
+      ["Prix par jour", dh(b.pricePerDay)], ["Frais en plus", dh(b.extras)], ["Total", dh(b.total)], ["Statut", BK_ST[b.status][0]]]);
+  section("Paiement et caution");
+  kv([["Payé", dh(b.paid)], ["Reste à payer", dh(due(b))], ["Caution", dh(b.deposit)], ["État de la caution", DEP_ST[b.depositStatus || "none"][0]]]);
+  (b.payments || []).forEach(p => { need(5); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); ink(90, 90, 96); doc.text(T(`${fmtDY(p.date)} · ${p.method}${p.note ? " · " + p.note : ""}`), M + 2, y); doc.text(T(`${p.kind === "refund" ? "-" : "+"}${dh(p.amount)}`), W - M, y, { align:"right" }); y += 4.6; });
+
+  // état des lieux (départ, retour)
+  const hoBlock = async (h, title, prevDamages = []) => {
+    need(100);                                   // keep a whole état des lieux on one page
+    section(title);
+    kv([["Date", fmtDT(h.at)], ["Kilométrage", `${h.km.toLocaleString("fr-FR")} km`], ["Carburant", FUEL[h.fuel]], ["Signé par", h.signer || "—"]]);
+    const missing = Object.entries(EQUIP).filter(([k]) => h.equipment?.[k] === false).map(([, v]) => v);
+    para(missing.length ? `Équipements manquants : ${missing.join(", ")}.` : "Équipements : roue de secours, cric, gilet + triangle, carte grise et assurance présents.");
+    const isRet = title.includes("retour");
+    const marks = [...prevDamages.map((d, i) => ({ ...d, n: i + 1, old: true })), ...h.damages.filter(d => !isRet || d.isNew).map((d, i) => ({ ...d, n: prevDamages.length + i + 1 }))];
+    need(64); const top = y + 1;
+    try { doc.addImage(await svgToPng(carSvg(marks), 300, 570), "PNG", M, top, 32, 61); } catch(e){}
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); ink(20, 20, 24); doc.text(isRet ? "Dégâts (nouveaux en rouge)" : "Dégâts constatés", M + 38, top + 4);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); ink(60, 60, 66);
+    let ly = top + 9;
+    if (!marks.length) { doc.text("Aucun dégât noté.", M + 38, ly); ly += 5; }
+    marks.slice(0, 9).forEach(m => { doc.text(T(`${m.n}. ${m.note || "Sans détail"}${isRet && !m.old ? " (nouveau)" : ""}`), M + 38, ly, { maxWidth: 70 }); ly += 5; });
+    // photos (up to 4) and signature, to the right
+    let px = M + 112, py = top;
+    for (const ph of (h.photos || []).slice(0, 4)){ const src = await photoGet(ph.id); if (src){ try { doc.addImage(src, "JPEG", px, py, 33, 24.5); } catch(e){} doc.setFontSize(7); ink(110,110,118); doc.text(T(ph.label), px, py + 27.5); } px += 36; if (px > W - M - 30){ px = M + 112; py += 31; } }
+    if (h.signature){ const sg = await photoGet(h.signature); if (sg){ try { doc.addImage(sg, "PNG", M + 38, top + 46, 48, 16); } catch(e){} doc.setFontSize(7.5); ink(110,110,118); doc.text(T(`Signature du client · ${h.signer}`), M + 38, top + 64); } }
+    y = top + 67;
+  };
+  if (b.handover?.out) await hoBlock(b.handover.out, "État des lieux au départ");
+  if (b.handover?.in) await hoBlock(b.handover.in, "État des lieux au retour", b.handover.out.damages);
+  if (!b.handover?.out){ section("État des lieux"); para("À remplir au départ : kilométrage, carburant, photos, dégâts et signature du client."); }
+
+  section("Conditions générales");
+  ["Le locataire doit avoir au moins 21 ans et un permis valide depuis au moins 2 ans.",
+   "Le véhicule est rendu à la date, à l'heure et au lieu prévus, avec le même niveau de carburant. Chaque jour de retard est facturé au prix journalier; le carburant manquant est facturé " + FUEL_PRICE + " DH par 1/8 de réservoir.",
+   "La caution est rendue au retour du véhicule dans l'état constaté au départ. Les dégâts nouveaux, le carburant manquant et les sommes restant dues peuvent être retenus sur la caution.",
+   "Le véhicule ne peut être conduit que par le locataire et les conducteurs déclarés. Les amendes et infractions pendant la location sont à la charge du locataire.",
+   "En cas d'accident ou de panne, le locataire prévient l'agence immédiatement."].forEach((t, i) => para(`${i + 1}. ${t}`));
+
+  need(36); y += 6;
+  doc.setDrawColor(200, 200, 205); doc.rect(M, y, 85, 28); doc.rect(W - M - 85, y, 85, 28);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); ink(60, 60, 66); doc.text("Signature de l'agence", M + 3, y + 5); doc.text("Signature du client (lu et approuvé)", W - M - 82, y + 5);
+  const sg = b.handover?.out?.signature && await photoGet(b.handover.out.signature);
+  if (sg){ try { doc.addImage(sg, "PNG", W - M - 70, y + 8, 54, 18); } catch(e){} }
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++){ doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); ink(140, 140, 148); doc.text(T(`${db.agency.name} · contrat ${ref}`), M, 291); doc.text(`Page ${i} / ${pages}`, W - M, 291, { align:"right" }); }
+  doc.save(`contrat-${ref}.pdf`);
+  toast("Contrat téléchargé");
 }
 function bindActs(root){
   $$("[data-act]", root).forEach(btn => btn.onclick = e => {
@@ -1341,8 +1824,9 @@ function bindActs(root){
     const id = btn.dataset.id, b = db.bookings.find(x => x.id === id);
     ({
       confirm: () => { const cf = conflicts(b.carId, b.start, b.end, b.id); if (cf.bk.length || cf.mt.length) { toast("Impossible : la voiture est déjà prise sur ces dates"); return; } b.status = "confirmed"; refresh(); closeDrawer(); toast("Réservation confirmée"); },
-      pickup: () => pickupForm(id), return: () => returnForm(id), pay: () => payForm(id), extend: () => extendForm(id),
-      edit: () => bookingForm(id), cancel: () => cancelBooking(id), print: () => printContract(id),
+      pickup: () => pickupForm(id), return: () => returnForm(id), pay: () => payForm(id), refund: () => payForm(id, "refund"), extend: () => extendForm(id),
+      edit: () => bookingForm(id), cancel: () => cancelBooking(id), pdf: () => contractPDF(id), handover: () => handoverView(id),
+      depin: () => depositForm(id, "in"), depout: () => depositForm(id, "out"),
     })[btn.dataset.act]();
   });
 }
@@ -1383,7 +1867,7 @@ function carForm(id){
 }
 function maintForm(id){
   const c = carById(id);
-  openDrawer(`Maintenance · ${esc(c.model)}`, `
+  openDrawer(`Immobiliser · ${esc(c.model)}`, `
     <div class="box"><h4>Périodes prévues</h4>${c.maintenance.length ? c.maintenance.map(m => `<div class="row"><div class="main-t"><b>${esc(m.reason)}</b><span>${fmtDY(m.from)} → ${fmtDY(m.to)}</span></div><button class="btn btn-sm btn-ghost" data-delm="${m.id}" aria-label="Supprimer">${IC.x}</button></div>`).join("") : `<div class="muted">Aucune.</div>`}</div>
     <form class="form" novalidate>
       <div class="f"><label for="mF">Du</label><input class="input num" id="mF" type="date" value="${isoDate(new Date())}"></div>
@@ -1403,6 +1887,43 @@ function maintForm(id){
     refresh(); closeDrawer(); toast(`${c.model} bloquée du ${fmtD(f)} au ${fmtD(t)}`);
   };
 }
+/* one intervention: creates the expense and updates the car (oil change km, insurance / inspection dates, vignette) */
+function serviceForm(id){
+  const c = carById(id);
+  const types = ["Vidange","Assurance","Visite technique","Vignette","Pneus","Freins","Réparation","Autre"];
+  openDrawer(`Intervention · ${esc(c.model)}`, `
+    <form class="form" novalidate>
+      <div class="f full"><label for="sT">Type</label><select class="input" id="sT">${types.map(t => `<option>${t}</option>`).join("")}</select></div>
+      <div class="f"><label for="sD">Date</label><input class="input num" id="sD" type="date" value="${isoDate(new Date())}"></div>
+      <div class="f"><label for="sK">Kilométrage</label><input class="input num" id="sK" type="number" min="0" value="${c.km}"></div>
+      <div class="f"><label for="sC">Coût (DH)</label><input class="input num" id="sC" type="number" min="0"></div>
+      <div class="f" id="sNextWrap"><label for="sNext" id="sNextLbl">Prochaine vidange à (km)</label><input class="input num" id="sNext"></div>
+      <div class="f full"><label for="sN">Détail</label><input class="input" id="sN" placeholder="Filtres, garage, pièces…"></div>
+      <div class="f full hidden" id="sErr"></div>
+    </form>`, `<button class="btn btn-primary" id="sOk">Enregistrer</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
+  const nextFor = () => {
+    const t = $("#sT").value, wrap = $("#sNextWrap"), inp = $("#sNext"), d = $("#sD").value || isoDate(new Date());
+    const conf = { "Vidange":["Prochaine vidange à (km)", "number", (+$("#sK").value || c.km) + 10000], "Assurance":["Nouvelle échéance", "date", isoDate(addDays(new Date(d), 365))],
+      "Visite technique":["Prochaine visite avant le", "date", isoDate(addDays(new Date(d), 365))], "Vignette":["Vignette payée pour", "number", new Date().getFullYear()] }[t];
+    wrap.classList.toggle("hidden", !conf); if (!conf) return;
+    $("#sNextLbl").textContent = conf[0]; inp.type = conf[1]; inp.value = conf[2];
+  };
+  ["#sT","#sD","#sK"].forEach(sel => $(sel).onchange = nextFor); nextFor();
+  $("#sOk").onclick = () => {
+    const t = $("#sT").value, date = $("#sD").value, km = +$("#sK").value || 0, cost = Math.round(+$("#sC").value || 0), note = $("#sN").value.trim(), next = $("#sNext").value;
+    if (!date){ const e = $("#sErr"); e.className = "f full err"; e.textContent = "Indiquez la date."; return; }
+    const sid = uid("sv");
+    (c.serviceLog ||= []).unshift({ id:sid, date, type:t, km, cost, note });
+    c.serviceLog.sort((a, b) => b.date.localeCompare(a.date));
+    if (cost) db.expenses.push({ id:uid("ex"), carId:id, date, category: SERVICE_CAT[t] || "Autre", amount:cost, note:`${t}${note ? " · " + note : ""}`, serviceId:sid });
+    c.km = Math.max(c.km, km);
+    if (t === "Vidange" && next) c.nextServiceKm = +next;
+    if (t === "Assurance" && next) c.insuranceUntil = next;
+    if (t === "Visite technique" && next) c.inspectionUntil = next;
+    if (t === "Vignette" && next) c.vignetteYear = +next;
+    refresh(); carDetail(id); toast(`${t} enregistrée${cost ? ` · ${dh(cost)} ajoutés aux dépenses` : ""}`);
+  };
+}
 function carHistory(id){
   const c = carById(id);
   const bs = db.bookings.filter(b => b.carId === id).sort((a,b) => new Date(b.start) - new Date(a.start));
@@ -1418,14 +1939,19 @@ function carHistory(id){
 function clientDetail(id){
   const c = clientById(id);
   const bs = db.bookings.filter(b => b.clientId === id).sort((a,b) => new Date(b.start) - new Date(a.start));
-  const spent = bs.filter(live).reduce((s,b)=>s+b.paid,0);
+  const spent = bs.reduce((s,b) => s + b.paid, 0), owed = bs.filter(b => ["ongoing","completed"].includes(b.status)).reduce((s,b) => s + due(b), 0);
+  const held = bs.filter(b => b.depositStatus === "held").reduce((s,b) => s + b.deposit, 0);
   openDrawer(esc(c.name), `
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${c.blacklisted ? `<span class="st st-late">Liste noire</span>` : `<span class="st st-available">Client fiable</span>`}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${c.blacklisted ? `<span class="st st-late">Liste noire</span>` : `<span class="st st-available">Client fiable</span>`}${owed ? `<span class="st st-pending">Doit ${dh(owed)}</span>` : ""}</div>
+    <div class="box"><div class="money"><div><small>Total payé</small><b>${dh(spent)}</b></div><div class="${owed ? "due" : ""}"><small>Reste dû</small><b>${dh(owed)}</b></div><div><small>Caution en dépôt</small><b>${dh(held)}</b></div></div></div>
     <div class="box"><dl class="kv"><dt>Téléphone</dt><dd class="num">${esc(c.phone)}</dd><dt>Ville</dt><dd>${esc(c.city || "—")}</dd>
       <dt>${c.cin ? "CIN" : "Passeport"}</dt><dd class="num">${esc(c.cin || c.passport || "—")}</dd><dt>Permis</dt><dd class="num">${esc(c.licence || "—")}</dd>
-      <dt>Locations</dt><dd>${bs.filter(b=>b.status==="completed").length}</dd><dt>Total payé</dt><dd class="num">${dh(spent)}</dd></dl></div>
+      <dt>Locations terminées</dt><dd>${bs.filter(b=>b.status==="completed").length}</dd></dl></div>
     ${c.notes ? `<div class="box"><h4>Notes</h4>${esc(c.notes)}</div>` : ""}
-    <div class="sec"><div class="sec-head"><h2 class="h-display" style="font-size:1.15rem">Locations</h2><span class="count">${bs.length}</span></div><div class="items">${bs.map(bookingItem).join("") || `<div class="empty-box">Aucune location.</div>`}</div></div>`,
+    <div class="sec"><div class="sec-head"><h2 class="h-display" style="font-size:1.15rem">Locations & contrats</h2><span class="count">${bs.length}</span></div>
+      <div class="items">${bs.map(b => item({ attrs:`data-bk="${b.id}"`, lead: dateBox(b.start), title: esc(carName(carById(b.carId))),
+        sub:`${fmtD(b.start)} → ${fmtD(b.end)} · ${dh(b.total)}${due(b) && b.status !== "cancelled" && b.status !== "pending" ? ` · reste ${dh(due(b))}` : ""}`,
+        right:`${stBk(b)}${b.status !== "cancelled" ? `<button class="btn btn-sm" data-act="pdf" data-id="${b.id}" title="Télécharger le contrat">PDF</button>` : ""}` })).join("") || `<div class="empty-box">Aucune location.</div>`}</div></div>`,
     `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(c.phone, `Bonjour ${c.name.split(" ")[0]}, ici ${db.agency.name}.`)}">${IC.wa}WhatsApp</a><button class="btn btn-primary" id="clNew">Nouvelle réservation</button><button class="btn" id="clEdit">Modifier</button>`);
   $("#clNew").onclick = () => { bookingForm(null, {}); $("#fCl").value = id; $("#fCl").dispatchEvent(new Event("change")); };
   $("#clEdit").onclick = () => clientForm(id);
