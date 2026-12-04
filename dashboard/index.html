@@ -238,15 +238,19 @@ details.tbl summary{cursor:pointer;color:var(--muted);font-size:.82rem;margin-to
 details.tbl table{margin-top:8px}
 
 /* ---------- drawer / modal ---------- */
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
-.overlay.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#141217;border-left:1px solid var(--line-2);z-index:70;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
-.drawer.on{transform:none}
-.dr-head{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
-.dr-head h3{font-size:1.4rem}
-.dr-head .x{margin-left:auto}
-.dr-body{padding:20px 22px;overflow-y:auto;flex:1;display:grid;gap:16px;align-content:start}
-.dr-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.overlay{display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;left:var(--side);background:var(--bg);z-index:70;display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility 0s .2s}
+.drawer.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
+.dr-head{display:flex;align-items:center;gap:14px;padding:14px 28px;border-bottom:1px solid var(--line);background:rgba(16,14,11,.92)}
+.dr-head h3{font-size:1.6rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-head .back{flex:none}
+.dr-head .back svg{width:18px;height:18px}
+.dr-body{overflow-y:auto;flex:1}
+.dr-inner{max-width:880px;margin:0 auto;padding:24px 28px 40px;display:grid;gap:16px;align-content:start}
+.dr-foot{border-top:1px solid var(--line);background:rgba(16,14,11,.96)}
+.dr-foot-in{max-width:880px;margin:0 auto;padding:14px 28px;display:flex;gap:8px;flex-wrap:wrap}
+body.page-open{overflow:hidden}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
 .f{display:grid;gap:6px}
 .f.full{grid-column:1/-1}
@@ -433,6 +437,11 @@ body{font-size:15px}
   .plan{--carw:120px;--dayw:52px}
   .plan-car img{display:none}
   .form{grid-template-columns:1fr}
+  .drawer{left:0}
+  .dr-head{padding:10px 14px}
+  .dr-head h3{font-size:1.3rem}
+  .dr-inner{padding:16px 16px 32px}
+  .dr-foot-in{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
   .mnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(12,11,9,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
   .mnav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.62rem;font-weight:600;color:#a9a9b0;text-decoration:none;padding:6px 0;border-radius:10px;cursor:pointer;position:relative}
   .mnav a svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -958,6 +967,7 @@ function shell(){
   $$("#nav a, #mnav a").forEach(a => a.onclick = () => go(a.dataset.v));
 }
 function go(v){
+  if ($("#drawer").classList.contains("on")){ hidePage(); if (history.state?.page) history.replaceState(null, ""); }
   view = v; location.hash = v;
   shell(); render(); scrollTo(0,0);
 }
@@ -1232,7 +1242,7 @@ function carDetail(id){
   const lvl = n => n <= 10 ? "crit" : n <= 30 ? "warn" : "";
   const kmLeft = c.nextServiceKm - c.km;
   openDrawer(esc(carName(c)), `
-    <img src="${esc(c.photo)}" alt="" style="width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:14px;background:#0d0d10" onerror="this.remove()">
+    <img src="${esc(c.photo)}" alt="" style="width:100%;aspect-ratio:16/8;max-height:300px;object-fit:cover;border-radius:14px;background:#0d0d10" onerror="this.remove()">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${stCar(s)}<span class="num muted">${esc(c.plate)} · ${c.price} DH / jour</span></div>
     ${s === "rented" ? item({ attrs:`data-bk="${on.id}"`, lead:`<span class="avatar">${initials(clientById(on.clientId)?.name)}</span>`, title:`Chez ${esc(clientById(on.clientId)?.name)}`, sub:`Retour ${fmtDT(on.end)}`, right: isLate(on) ? `<span class="st st-late">En retard</span>` : "" })
       : s === "maint" ? `<div class="box"><b style="color:var(--ivory)">${esc(mt.reason)}</b><div class="muted">Jusqu'au ${fmtDY(mt.to)}</div></div>` : ""}
@@ -1400,16 +1410,25 @@ function vSettings(){
 /* ============================================================
    DRAWER (details & forms)
    ============================================================ */
+/* details and forms open as a full page (one level); the browser / phone back button closes it */
 function openDrawer(title, body, foot){
-  const d = $("#drawer");
-  d.innerHTML = `<div class="dr-head"><h3 class="h-display">${title}</h3><button class="btn icon-btn btn-ghost x" aria-label="Fermer">${IC.x}</button></div><div class="dr-body">${body}</div>${foot ? `<div class="dr-foot">${foot}</div>` : ""}`;
-  d.classList.add("on"); $("#overlay").classList.add("on");
-  $(".x", d).onclick = closeDrawer;
-  setTimeout(() => { const f = d.querySelector("input,select,textarea"); if (f && matchMedia("(min-width:901px)").matches) f.focus(); }, 280);
+  const d = $("#drawer"), wasOpen = d.classList.contains("on");
+  d.innerHTML = `<div class="dr-head"><button class="btn back" aria-label="Retour">${IC.left}Retour</button><h3 class="h-display">${title}</h3></div>
+    <div class="dr-body"><div class="dr-inner">${body}</div></div>${foot ? `<div class="dr-foot"><div class="dr-foot-in">${foot}</div></div>` : ""}`;
+  d.classList.add("on"); document.body.classList.add("page-open");
+  if (!wasOpen) history.pushState({ page:1 }, "");
+  $(".dr-body", d).scrollTop = 0;
+  $(".back", d).onclick = closeDrawer;
+  setTimeout(() => { const f = d.querySelector(".dr-inner input:not([readonly]),.dr-inner select,.dr-inner textarea"); if (f && matchMedia("(min-width:901px)").matches) f.focus(); }, 200);
   return d;
 }
-function closeDrawer(){ $("#drawer").classList.remove("on"); $("#overlay").classList.remove("on"); }
-$("#overlay").onclick = closeDrawer;
+function hidePage(){ $("#drawer").classList.remove("on"); document.body.classList.remove("page-open"); }
+function closeDrawer(){
+  if (!$("#drawer").classList.contains("on")) return;
+  hidePage();
+  if (history.state?.page) history.back();
+}
+addEventListener("popstate", () => { if ($("#drawer").classList.contains("on")) hidePage(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
 
 /* --- booking detail --- */
