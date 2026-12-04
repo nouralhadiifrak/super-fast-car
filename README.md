@@ -23,6 +23,25 @@ It has no server: data is example data stored in the visitor's browser (`localSt
 
 Photos and signatures are stored in the browser's IndexedDB, the rest in `localStorage` (demo data version 3).
 
+### Walk-around videos (état des lieux)
+
+At departure and return the owner can add an optional video of the car ("Filmer le tour", or "Importer une vidéo").
+
+- **Recording:** the dashboard films it itself at 720p, about 1.2 Mbit/s (around 10 MB per minute), and stops at 2 minutes. Imported files must be 45 MB or less.
+- **Upload:** the video goes straight to the Supabase storage bucket `handover-videos`, with a progress bar. A copy stays in IndexedDB until the upload succeeds, and pending uploads are retried when the connection comes back.
+- **Viewing:** the return form shows the departure video for comparison, and the état des lieux view plays both with a "Télécharger" button. The contract PDF mentions that a video was recorded.
+- **Retention:** videos are kept **30 days after the car's return**. While the car is out they are kept 30 days after the planned return date. A daily `pg_cron` job (03:17 UTC) calls the Edge Function `cleanup-videos`, which:
+  - deletes expired videos;
+  - deletes the videos closest to expiry if storage passes 900 MB (the free plan has 1 GB);
+  - removes uploads that were never registered.
+
+  The dashboard then shows "Vidéo supprimée le …". Contracts, photos and signatures are not affected.
+- **Access without a login (for now):**
+  - The bucket only accepts new files under random UUID paths. It can't be listed, and files can't be overwritten or deleted from the browser.
+  - Each video has an unguessable public URL.
+  - The list of videos, table `handover_videos`, is only reachable through the `SECURITY DEFINER` functions `register_handover_video`, `set_handover_video_expiry` and `get_handover_videos`, which need the booking's secret video token.
+  - Adding an owner login later would let the bucket become private.
+
 ### Online contract signature (`/sign`)
 
 From a booking, "Envoyer pour signature" sends the client a WhatsApp link to `/sign/#d=…`. The contract details travel inside the link (after `#`, so they are never sent to the server). The client reads the contract on their phone, types their name, signs with a finger and accepts the conditions; the page adds the date, time and a SHA-256 fingerprint of the contract, builds the signed PDF and lets the client send it to the agency on WhatsApp (or download it).
