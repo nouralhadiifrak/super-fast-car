@@ -21,7 +21,19 @@ It has no server: data is example data stored in the visitor's browser (`localSt
 - **Maintenance:** each car has a service log (oil change, insurance, technical inspection, vignette, tyres, brakes, repairs); an entry creates the expense and updates the car's next oil change or document dates.
 - **Finances:** cash received, expenses, real profit, invoiced amount, outstanding balances, deposits held, and profitability per car.
 
-Photos and signatures are stored in the browser's IndexedDB, the rest in `localStorage` (demo data version 3).
+- **Meeting place:** "Lieu de remise" has an "Autre adresse…" option. The owner types the meeting address, which appears in the booking (with an "Itinéraire" link to Google Maps) and in the contracts.
+- **Bookings list:** sorted by "Dernières réservées" (last created first) by default, or by departure date.
+- **Client documents:** each client file has slots for CIN (front and back), licence (front and back), passport and other papers.
+  - Photos are compressed, stored in IndexedDB and open full screen.
+  - The booking and the departure warn when papers are missing.
+- **Known damage follows the car:** damage noted at a return is kept on the car and shown in grey at its next departure, so the owner doesn't add it again. "Réparé" removes one.
+- **Remote handover signature:** in step 6 of the état des lieux, "Envoyer au client (WhatsApp)" sends the client a link to `/sign` carrying the état des lieux summary (and the rental contract if it isn't signed yet).
+  - The departure or return is saved at once and shows "Signature du client en attente", with "Renvoyer le lien".
+  - The signature comes back through the same Supabase functions as contracts, with its own token.
+- **Validation:** after "Valider le départ" or "Valider le retour", a large check mark covers the screen for a moment.
+- **Names:** the contract signed online before the rental is the **contrat de réservation**; the PDF made from the dashboard is the **contrat de location**. Both use the same reference number.
+
+Photos, documents and signatures are stored in the browser's IndexedDB, the rest in `localStorage` (demo data version 3).
 
 ### Walk-around videos (état des lieux)
 
