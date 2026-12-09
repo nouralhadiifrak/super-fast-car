@@ -365,6 +365,29 @@ body{font-size:15px}
 .ph-slot .lbl,.ph-thumb .lbl{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.72);padding:2px 6px;border-radius:6px;font-size:.68rem;color:#fff;z-index:1}
 .ph-slot.has{border-style:solid;border-color:rgba(25,158,112,.6)}
 .vids{display:grid;gap:10px}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.doc-slot{position:relative;aspect-ratio:3/2;border-radius:10px;border:1px dashed var(--line-2);background:var(--panel-2);display:grid;place-items:center;text-align:center;font-size:.76rem;color:var(--muted);overflow:hidden;cursor:pointer;padding:6px}
+.doc-slot svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;display:block;margin:0 auto 4px}
+.doc-slot input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.doc-slot.has{border-style:solid;border-color:rgba(25,158,112,.6);padding:0}
+.doc-slot.has img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.doc-slot .lbl{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.72);padding:2px 6px;border-radius:6px;font-size:.68rem;color:#fff}
+.doc-slot .del{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.doc-big{position:fixed;inset:0;z-index:93;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.doc-big img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.sign-mode{display:flex;width:100%}.sign-mode button{flex:1;height:auto;min-height:36px;padding:6px 10px;white-space:normal;line-height:1.2}
+.celebrate{position:fixed;inset:0;z-index:96;display:grid;place-items:center;align-content:center;gap:18px;background:rgba(8,8,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:cel-in .25s ease-out both;cursor:pointer}
+.celebrate.out{animation:cel-out .35s ease-in both}
+.celebrate .ring{width:min(44vw,190px);aspect-ratio:1;border-radius:50%;background:#199e70;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(25,158,112,.55);animation:cel-pop .5s cubic-bezier(.2,1.4,.4,1) both,cel-pulse 1.2s .45s ease-out}
+.celebrate svg{width:58%;height:58%;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.celebrate svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:cel-draw .45s .35s ease-out forwards}
+.celebrate b{font-family:var(--ff-display);font-weight:400;font-size:1.7rem;color:#fff;text-align:center;padding:0 16px}
+.celebrate small{color:#cfcfd4;font-size:.95rem;text-align:center;padding:0 16px;margin-top:-10px}
+@keyframes cel-in{from{opacity:0}}@keyframes cel-out{to{opacity:0}}
+@keyframes cel-pop{from{transform:scale(.3);opacity:0}}
+@keyframes cel-draw{to{stroke-dashoffset:0}}
+@keyframes cel-pulse{to{box-shadow:0 0 0 40px rgba(25,158,112,0)}}
+@media (prefers-reduced-motion:reduce){.celebrate,.celebrate .ring,.celebrate svg path{animation:none;stroke-dashoffset:0}}
 .vid{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--panel-2)}
 .vid video{display:block;width:100%;max-height:300px;background:#000}
 .vid-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;font-size:.8rem;color:var(--muted)}
@@ -691,7 +714,8 @@ function seed(){
   const add = (o) => {
     const car = C(o.carId), days = daysBetween(o.start, o.end);
     const total = days * car.price + (o.extras || 0);
-    const createdAt = addDays(o.start, -Math.ceil(rnd()*5));
+    // booked a few days before it starts, and never in the future (future rentals were booked a while ago)
+    const createdAt = new Date(Math.min(+addDays(o.start, -Math.ceil(rnd()*5)), Date.now() - Math.max(0, new Date(o.start) - Date.now()) / 4 - 36e5));
     // a completed rental was paid in full (often an advance, then the rest at pick-up); a cancelled one was refunded
     const payments = [];
     const pay = (amount, date, method, kind = "pay", note = "") => { if (amount > 0) payments.push({ id:uid("py"), date:iso(date), amount:Math.round(amount), method, kind, note }); };
@@ -768,6 +792,10 @@ let db;
 function load(){
   try { db = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){ db = null; }
   if (!db || db.v !== DATA_VERSION) { db = seed(); save(); photoClear(); }
+  const now = Date.now();   // older demo data had future booking dates
+  db.bookings.forEach(b => { if (new Date(b.createdAt) > now) b.createdAt = iso(new Date(now - (new Date(b.start) - now) / 4 - 36e5)); });
+  db.cars.forEach(c => { if (c.damages) return; const last = db.bookings.filter(b => b.carId === c.id && b.handover?.in).sort((a, b) => new Date(b.handover.in.at) - new Date(a.handover.in.at))[0];
+    c.damages = (last?.handover.in.damages || []).map(({ isNew, ...d }) => d); });
   pullInbox();
   pullSigned();
   syncRemoteSignatures();
@@ -797,17 +825,23 @@ async function pullSigned(){
 let syncing = false;
 async function syncRemoteSignatures(){
   const waiting = db.bookings.filter(b => b.contract?.token && !b.contract?.signedAt && b.status !== "cancelled");
-  if (!waiting.length || syncing) return;
+  const edl = db.bookings.flatMap(b => ["out", "in"].filter(ph => b.handover?.[ph]?.remote && !b.handover[ph].signature).map(ph => ({ b, ph, h: b.handover[ph] })));
+  if ((!waiting.length && !edl.length) || syncing) return;
   syncing = true;
   try {
-    const rows = await sbRpc("get_contract_signatures", { p_tokens: waiting.map(b => b.contract.token) });
-    let n = 0;
+    const rows = await sbRpc("get_contract_signatures", { p_tokens: [...waiting.map(b => b.contract.token), ...edl.map(x => x.h.remote.token)] });
+    let n = 0, m = 0;
     for (const r of rows){
-      const b = waiting.find(x => x.contract.token === r.token); if (!b) continue;
-      const sigId = await photoPut(r.signature).catch(() => null);
-      b.contract = { ...b.contract, signedAt:r.signed_at, signer:r.signer, hash:r.hash, sigId, method:"online" }; n++;
+      const sigId = () => photoPut(r.signature).catch(() => null);
+      const b = waiting.find(x => x.contract.token === r.token);
+      if (b){ b.contract = { ...b.contract, signedAt:r.signed_at, signer:r.signer, hash:r.hash, sigId: await sigId(), method:"online" }; n++; continue; }
+      const x = edl.find(e => e.h.remote.token === r.token); if (!x) continue;
+      const id = await sigId();
+      Object.assign(x.h, { signature:id, signer:r.signer }); x.h.remote = { ...x.h.remote, signedAt:r.signed_at, hash:r.hash };
+      if (x.h.remote.withContract && !x.b.contract?.signedAt) x.b.contract = { ...(x.b.contract || {}), signedAt:r.signed_at, signer:r.signer, hash:r.hash, sigId:id, method:"online" };
+      m++;
     }
-    if (n){ save(); shell(); if (!$("#drawer").classList.contains("on")) render(); toast(`${n} contrat(s) signé(s) en ligne par le client`); }
+    if (n || m){ save(); shell(); if (!$("#drawer").classList.contains("on")) render(); toast([n && `${n} contrat(s) signé(s) en ligne par le client`, m && `${m} état(s) des lieux signé(s) par le client`].filter(Boolean).join(" · ")); }
   } catch(e){ /* offline: try again later */ }
   syncing = false;
 }
@@ -1033,6 +1067,63 @@ async function syncVideos(){
   vidSyncing = false;
 }
 
+/* --- where the car is handed over: the usual places, or an address typed by the owner --- */
+const PICKUPS = ["Agence", "Aéroport Mohammed V", "Gare Casa-Port", "Livraison à domicile"];
+const isCustomPickup = p => !!p && !PICKUPS.includes(p);
+const mapsLink = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p)}`;
+
+/* --- copies of the client's papers (photos in IndexedDB, ids on the client) --- */
+const DOC_TYPES = [["cin1", "CIN recto"], ["cin2", "CIN verso"], ["lic1", "Permis recto"], ["lic2", "Permis verso"], ["pass", "Passeport"], ["other", "Autre"]];
+const docOf = (cl, t) => (cl?.docs || []).find(d => d.type === t);
+// what is still missing to rent: CIN (both sides) or passport, and the licence (both sides)
+const docsMissing = cl => {
+  const has = t => !!docOf(cl, t), miss = [];
+  if (!(has("cin1") && has("cin2")) && !has("pass")) miss.push("CIN ou passeport");
+  if (!(has("lic1") && has("lic2"))) miss.push("permis (recto et verso)");
+  return miss;
+};
+function docsBox(clId){
+  const cl = clientById(clId), docIc = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M14 10h4M14 13h4M6.5 16c.6-1.4 1.6-2 2.5-2s1.9.6 2.5 2"/></svg>';
+  const extra = (cl.docs || []).filter(d => d.type === "other");
+  return `<div class="docs" id="clDocs">${DOC_TYPES.filter(([t]) => t !== "other").map(([t, l]) => { const d = docOf(cl, t);
+      return d ? `<div class="doc-slot has" data-dview="${d.id}"><img data-photo="${d.id}" alt="${l}"><span class="lbl">${l}</span><button type="button" class="del" data-ddoc="${d.id}" aria-label="Supprimer ${l}">×</button></div>`
+        : `<label class="doc-slot" data-dtype="${t}">${docIc}${l}<input type="file" accept="image/*"></label>`; }).join("")}
+    ${extra.map(d => `<div class="doc-slot has" data-dview="${d.id}"><img data-photo="${d.id}" alt="Autre document"><span class="lbl">Autre</span><button type="button" class="del" data-ddoc="${d.id}" aria-label="Supprimer ce document">×</button></div>`).join("")}
+    <label class="doc-slot" data-dtype="other">${docIc}Autre document<input type="file" accept="image/*"></label></div>`;
+}
+function bindDocs(clId){
+  const cl = clientById(clId), box = $("#clDocs"); if (!box) return;
+  const redraw = () => { box.outerHTML = docsBox(clId); hydrateDocs(); bindDocs(clId); };
+  const hydrateDocs = () => $$("#clDocs img[data-photo]").forEach(async img => { const src = await photoGet(img.dataset.photo); if (src) img.src = src; });
+  hydrateDocs();
+  $$("#clDocs [data-dtype] input").forEach(inp => inp.onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const type = inp.closest("[data-dtype]").dataset.dtype;
+    try {
+      const id = await photoPut(await compressImage(f, 1600, .78));
+      cl.docs = [...(cl.docs || []).filter(d => type === "other" || d.type !== type), { id, type, at: iso(new Date()) }];
+      save(); redraw(); toast(`${DOC_TYPES.find(x => x[0] === type)[1]} ajouté`);
+    } catch(err){ toast("Image impossible à lire"); }
+  });
+  $$("#clDocs [data-ddoc]").forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    if (!confirm("Supprimer ce document ?")) return;
+    cl.docs = (cl.docs || []).filter(d => d.id !== btn.dataset.ddoc); photoDel(btn.dataset.ddoc); save(); redraw();
+  });
+  $$("#clDocs [data-dview]").forEach(el => el.onclick = async () => {
+    const src = await photoGet(el.dataset.dview); if (!src) return;
+    const ov = document.createElement("div"); ov.className = "doc-big"; ov.innerHTML = `<img src="${src}" alt="">`; ov.onclick = () => ov.remove(); document.body.append(ov);
+  });
+}
+
+/* --- big check mark over the whole screen once a handover is validated --- */
+function celebrate(title, sub = ""){
+  const ov = document.createElement("div"); ov.className = "celebrate"; ov.setAttribute("role", "status");
+  ov.innerHTML = `<div class="ring"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></div><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}`;
+  const close = () => { if (!ov.isConnected) return; ov.classList.add("out"); setTimeout(() => ov.remove(), 340); };
+  ov.onclick = close; document.body.append(ov); setTimeout(close, 1900);
+}
+
 /* --- car seen from above, for marking damage: marks = [{x, y, n, old}] in a 200 × 380 box --- */
 function carSvg(marks = [], id = ""){
   const wheel = (x, y) => `<rect x="${x}" y="${y}" width="12" height="44" rx="5" fill="#0d0d10" stroke="#55545b"/>`;
@@ -1156,7 +1247,7 @@ const VIEWS = [
   { id:"settings", t:"Paramètres",      ic:"gear",  m:"" },
 ];
 let view = "home";
-const ui = { bkCar:"", bkPeriod:"", bkDay:"", bkMonth:"", bkFrom:"", bkTo:"", bkSource:"", flSearch:"", flGear:"", flFuel:"", flDocs:"", clFilter:"all", clSort:"spent", exSearch:"", exCat:"", exCar:"", planSearch:"", planPick:"", avail:null, fleetFilter:"all", bkLimit:40, planStart: addDays(startOfDay(new Date()), -2), planDays: 14, bkFilter:"active", bkSearch:"", clSearch:"", finMonth: (()=>{ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })() };
+const ui = { bkSort:"recent", bkCar:"", bkPeriod:"", bkDay:"", bkMonth:"", bkFrom:"", bkTo:"", bkSource:"", flSearch:"", flGear:"", flFuel:"", flDocs:"", clFilter:"all", clSort:"spent", exSearch:"", exCat:"", exCar:"", planSearch:"", planPick:"", avail:null, fleetFilter:"all", bkLimit:40, planStart: addDays(startOfDay(new Date()), -2), planDays: 14, bkFilter:"active", bkSearch:"", clSearch:"", finMonth: (()=>{ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })() };
 
 /* search box that re-renders the screen and keeps the cursor where it was */
 const searchBox = (id, value, ph) => `<label class="search">${IC.search}<input class="input" id="${id}" type="search" placeholder="${ph}" value="${esc(value)}" autocomplete="off"></label>`;
@@ -1368,7 +1459,8 @@ function vBookings(){
     return has(`${cl?.name} ${cl?.phone} ${cl?.cin} ${cl?.passport} ${carName(c)} ${c?.plate} ${contractRef(b)}`, q);
   });
   const past = ["completed","all"].includes(ui.bkFilter);
-  const rows = base.filter(b => match(b, ui.bkFilter)).sort((a,b) => past ? new Date(b.start) - new Date(a.start) : new Date(a.start) - new Date(b.start));
+  const rows = base.filter(b => match(b, ui.bkFilter)).sort((a,b) => ui.bkSort === "recent" ? new Date(b.createdAt || b.start) - new Date(a.createdAt || a.start)
+    : past ? new Date(b.start) - new Date(a.start) : new Date(a.start) - new Date(b.start));
   const active = !!(q || ui.bkCar || range || ui.bkSource);
   const today = isoDate(new Date()), thisMonth = monthKey(new Date());
   const monthOpts = [...new Set([...db.bookings.map(b => b.start.slice(0, 7)), thisMonth])].sort().reverse();
@@ -1383,6 +1475,7 @@ function vBookings(){
     ${ui.bkPeriod === "month" ? `<div class="f"><label for="bkMonth">Mois</label><select class="input" id="bkMonth">${monthOpts.map(m => `<option value="${m}" ${ui.bkMonth===m?"selected":""}>${monthLabel(m, true)}</option>`).join("")}</select></div>` : ""}
     ${ui.bkPeriod === "range" ? `<div class="f"><label for="bkFrom">Du</label><input class="input num" id="bkFrom" type="date" value="${ui.bkFrom}"></div><div class="f"><label for="bkTo">Au</label><input class="input num" id="bkTo" type="date" value="${ui.bkTo}" min="${ui.bkFrom}"></div>` : ""}
     ${stepBtns}
+    <div class="f"><label for="bkSort">Trier par</label><select class="input" id="bkSort"><option value="recent" ${ui.bkSort==="recent"?"selected":""}>Dernières réservées</option><option value="start" ${ui.bkSort==="start"?"selected":""}>Date de départ</option></select></div>
     <div class="f"><label for="bkSrc">Source</label><select class="input" id="bkSrc"><option value="">Toutes</option>${["Agence","WhatsApp","Téléphone","Site web"].map(v => `<option ${ui.bkSource===v?"selected":""}>${v}</option>`).join("")}</select></div>
   </div>
   <div class="chips">${Object.entries(F).map(([k,v]) => `<button class="chip ${ui.bkFilter===k?"on":""}" data-f="${k}">${v} <b>${base.filter(b => match(b,k)).length}</b></button>`).join("")}</div>
@@ -1416,6 +1509,7 @@ function vBookings(){
     periodSet();
   });
   $("#bkSrc").onchange = e => { ui.bkSource = e.target.value; render(); };
+  $("#bkSort").onchange = e => { ui.bkSort = e.target.value; render(); };
   const clr = $("#clearF"); if (clr) clr.onclick = () => { Object.assign(ui, { bkSearch:"", bkCar:"", bkPeriod:"", bkDay:"", bkMonth:"", bkFrom:"", bkTo:"", bkSource:"", bkFilter:"active" }); render(); };
   bindCommon();
 }
@@ -1766,21 +1860,23 @@ function bookingDetail(id){
     ? `Bonjour ${cl?.name?.split(" ")[0]}, votre réservation ${carName(c)} du ${fmtDT(b.start)} au ${fmtDT(b.end)} est confirmée. Total : ${dh(b.total)}. À bientôt — ${db.agency.name}`
     : `Bonjour ${cl?.name?.split(" ")[0]}, ${db.agency.name} vous contacte au sujet de votre location ${carName(c)}.`;
   const hoLine = (h, label) => h ? `<div class="sumline"><span>${label} · ${fmtDT(h.at)}</span><b>${h.km.toLocaleString("fr-FR")} km · ${FUEL[h.fuel]}</b></div>
-      <div class="muted" style="font-size:.82rem">${h.damages.length} dégât(s) noté(s) · ${h.photos.length} photo(s) · ${h.signature || h.demo ? `signé par ${esc(h.signer)}` : "non signé"}</div>` : "";
+      <div class="muted" style="font-size:.82rem">${h.damages.length} dégât(s) noté(s) · ${h.photos.length} photo(s) · ${h.signature || h.demo ? `signé par ${esc(h.signer)}${h.remote ? " sur son téléphone" : ""}` : h.remote ? "" : "non signé"}</div>
+      ${h.remote && !h.signature ? `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px"><span class="st st-pending">Signature du client en attente · lien envoyé le ${fmtD(h.remote.sentAt)}</span><button class="btn btn-sm" data-resend="${h === b.handover.in ? "in" : "out"}">Renvoyer le lien</button></div>` : ""}` : "";
   const newDmg = r ? r.damages.filter(d => d.isNew).length : 0;
   openDrawer(`${esc(carName(c))}`, `
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${stBk(b)}${b.status !== "cancelled" ? depChip(b) : ""}<span class="muted">Réservée le ${fmtDY(b.createdAt)} · ${esc(b.source)}</span></div>
     ${isLate(b) ? `<div class="err">En retard de ${lateDays(b)} jour(s) : ${dh(lateFee(b))} à ajouter au retour.</div>` : ""}
     <div class="box"><h4>Client</h4><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b style="color:var(--ivory)">${esc(cl?.name)}</b>${cl?.blacklisted?` <span class="st st-late">Liste noire</span>`:""}<div class="muted num" style="font-size:.85rem">${esc(cl?.phone)}${cl?.cin ? ` · CIN ${esc(cl.cin)}` : cl?.passport ? ` · Passeport ${esc(cl.passport)}` : ""}</div></div>
-      <a class="btn btn-sm btn-wa" target="_blank" rel="noopener" href="${waLink(cl?.phone, msg)}">${IC.wa}WhatsApp</a></div></div>
+      <a class="btn btn-sm btn-wa" target="_blank" rel="noopener" href="${waLink(cl?.phone, msg)}">${IC.wa}WhatsApp</a></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;font-size:.84rem">${docsMissing(cl).length ? `<span style="color:#ffb547">Documents manquants : ${docsMissing(cl).join(", ")}</span>` : `<span style="color:#3cc796;font-weight:600">✓ Documents enregistrés (${(cl?.docs || []).length})</span>`}<button class="btn btn-sm" id="bkDocs">Documents</button></div></div>
     <div class="box"><h4>Location</h4><dl class="kv">
       <dt>Départ</dt><dd class="num">${fmtDT(b.start)}</dd><dt>Retour</dt><dd class="num" ${isLate(b)?'style="color:#ff8a8e"':""}>${fmtDT(b.end)}</dd>
-      <dt>Durée</dt><dd>${n} jour(s)</dd><dt>Lieu</dt><dd>${esc(b.pickup)}</dd><dt>Voiture</dt><dd class="num">${esc(c?.plate)}</dd></dl></div>
-    ${b.status !== "cancelled" ? `<div class="box"><h4>Contrat</h4>
+      <dt>Durée</dt><dd>${n} jour(s)</dd><dt>Lieu</dt><dd>${esc(b.pickup)}${isCustomPickup(b.pickup) ? ` · <a href="${mapsLink(b.pickup)}" target="_blank" rel="noopener" style="color:var(--accent-2)">Itinéraire</a>` : ""}</dd><dt>Voiture</dt><dd class="num">${esc(c?.plate)}</dd></dl></div>
+    ${b.status !== "cancelled" ? `<div class="box"><h4>Contrat de réservation</h4>
       ${b.contract?.signedAt ? `<div class="sumline"><span><span class="st st-available">Signé</span></span><b>${fmtDT(b.contract.signedAt)}</b></div>
         <div class="muted" style="font-size:.82rem">${b.contract.method === "online" ? `Signé en ligne par ${esc(b.contract.signer)}${b.contract.hash ? ` · empreinte ${b.contract.hash.slice(0, 12)}` : ""}` : b.contract.method === "agency" ? `Signé à l'agence par ${esc(b.contract.signer)}` : `Marqué comme signé (PDF reçu du client)`}</div>`
       : `<div class="sumline"><span><span class="st st-pending">Pas encore signé</span></span><b>${b.contract?.sentAt ? `lien envoyé le ${fmtD(b.contract.sentAt)}` : ""}</b></div>
-        <div class="muted" style="font-size:.82rem">${b.contract?.sentAt ? "En attente de la signature du client : elle apparaîtra ici automatiquement." : "Envoyez le contrat au client : il le signe en ligne depuis son téléphone, avant de venir."}</div>`}
+        <div class="muted" style="font-size:.82rem">${o?.remote?.withContract ? "Envoyé au client avec l'état des lieux du départ : il sera signé en même temps." : b.contract?.sentAt ? "En attente de la signature du client : elle apparaîtra ici automatiquement." : "Envoyez le contrat au client : il le signe en ligne depuis son téléphone, avant de venir."}</div>`}
       <div class="toolbar" style="margin-top:10px">${!b.contract?.signedAt ? `<button class="btn btn-sm btn-primary" data-act="sign" data-id="${b.id}">Envoyer pour signature</button>` : ""}<button class="btn btn-sm" data-act="pdf" data-id="${b.id}">${IC.doc}Contrat PDF</button></div></div>` : ""}
     <div class="box"><h4>État des lieux</h4>
       ${o ? hoLine(o, "Départ") : `<div class="muted" style="font-size:.88rem">Fait au moment du départ : kilométrage, carburant, photos, dégâts et signature du client.</div>`}
@@ -1796,6 +1892,8 @@ function bookingDetail(id){
       <div class="toolbar" style="margin-top:8px">${(b.depositStatus || "none") === "none" && ["confirmed","ongoing"].includes(b.status) ? `<button class="btn btn-sm" data-act="depin" data-id="${b.id}">Caution reçue</button>` : ""}${b.depositStatus === "held" ? `<button class="btn btn-sm" data-act="depout" data-id="${b.id}">Rendre / retenir la caution</button>` : ""}</div></div>` : ""}
     ${b.notes ? `<div class="box"><h4>Notes</h4><div style="white-space:pre-wrap">${esc(b.notes)}</div></div>` : ""}
   `, acts.join(""));
+  $("#bkDocs").onclick = () => clientDetail(cl.id);
+  $$("[data-resend]").forEach(btn => btn.onclick = () => { const ph = btn.dataset.resend; window.open(edlWa(b, b.handover[ph], ph), "_blank", "noopener"); b.handover[ph].remote.sentAt = iso(new Date()); save(); toast("Lien renvoyé au client"); });
   bindActs($("#drawer"));
 }
 
@@ -1821,7 +1919,8 @@ function bookingForm(id, preset = {}){
       <div class="f"><label for="fX">Frais en plus (DH)</label><input class="input num" id="fX" type="number" min="0" value="${b ? b.extras : 0}"><span class="help">Livraison, siège bébé, 2e conducteur…</span></div>
       ${b ? "" : `<div class="f"><label for="fPay">Avance payée (DH)</label><input class="input num" id="fPay" type="number" min="0" value="0"></div>`}
       <div class="f"><label for="fDep">Caution (DH)</label><input class="input num" id="fDep" type="number" min="0" step="500" value="${b ? b.deposit : db.agency.deposit}"></div>
-      <div class="f"><label for="fPk">Lieu de remise</label><select class="input" id="fPk">${["Agence","Aéroport Mohammed V","Gare Casa-Port","Livraison à domicile"].map(p => `<option ${b && b.pickup===p?"selected":""}>${p}</option>`).join("")}</select></div>
+      <div class="f"><label for="fPk">Lieu de remise</label><select class="input" id="fPk">${PICKUPS.map(p => `<option ${b && b.pickup===p?"selected":""}>${p}</option>`).join("")}<option value="__other" ${isCustomPickup(b?.pickup) ? "selected" : ""}>Autre adresse…</option></select></div>
+      <div class="f full ${isCustomPickup(b?.pickup) ? "" : "hidden"}" id="fPkAddrF"><label for="fPkAddr">Adresse du rendez-vous</label><input class="input" id="fPkAddr" placeholder="Ex. Café Mazagan, boulevard d'Anfa, Casablanca" value="${esc(isCustomPickup(b?.pickup) ? b.pickup : "")}"><span class="help">Le client verra cette adresse dans son contrat.</span></div>
       <div class="f"><label for="fSrc">Source</label><select class="input" id="fSrc">${["Agence","WhatsApp","Téléphone","Site web"].map(p => `<option ${b && b.source===p?"selected":""}>${p}</option>`).join("")}</select></div>
       <div class="f full"><label for="fNo">Notes</label><textarea class="input" id="fNo">${esc(b ? b.notes : "")}</textarea></div>
       ${b ? "" : `<div class="f full"><label for="fSt">Statut</label><select class="input" id="fSt"><option value="confirmed">Confirmée</option><option value="pending">En attente</option></select></div>`}
@@ -1851,12 +1950,14 @@ function bookingForm(id, preset = {}){
   $("#fS").onchange = () => { if (new Date($("#fE").value) <= new Date($("#fS").value)) $("#fE").value = iso(addDays(new Date($("#fS").value), 1)); sync(); };
   ["#fE","#fCl","#fPr","#fX","#fPay"].forEach(s => { const el = $(s); if (el){ el.oninput = sync; el.onchange = sync; } });
   sync();
+  $("#fPk").onchange = () => { const o = $("#fPk").value === "__other"; $("#fPkAddrF").classList.toggle("hidden", !o); if (o) $("#fPkAddr").focus(); };
   $("#fCancel").onclick = closeDrawer;
   $("#fSave").onclick = () => {
     const err = m => { const e = $("#fErr"); e.className = "f full err"; e.textContent = m; e.scrollIntoView({block:"nearest"}); };
     const s = $("#fS").value, e = $("#fE").value, carId = $("#fCar").value;
     if (!s || !e || new Date(e) <= new Date(s)) return err("Le retour doit être après le départ.");
     if (conflicts(carId, s, e, id).bk.length) return err("Cette voiture est déjà réservée par un autre client sur ces dates.");
+    if ($("#fPk").value === "__other" && !$("#fPkAddr").value.trim()) return err("Indiquez l'adresse du rendez-vous avec le client.");
     let clientId = $("#fCl").value;
     if (clientId === "__new"){
       const name = $("#fN").value.trim(), phone = $("#fP").value.trim();
@@ -1866,7 +1967,9 @@ function bookingForm(id, preset = {}){
       db.clients.push(cl); clientId = cl.id;
     }
     const n = daysBetween(s, e), price = +$("#fPr").value || 0, extras = +$("#fX").value || 0;
-    const data = { carId, clientId, start:s, end:e, pricePerDay:price, extras, total: n*price + extras, deposit:+$("#fDep").value || 0, pickup:$("#fPk").value, source:$("#fSrc").value, notes:$("#fNo").value.trim() };
+    const pickup = $("#fPk").value === "__other" ? $("#fPkAddr").value.trim() : $("#fPk").value;
+    if (!pickup) return err("Indiquez l'adresse du rendez-vous avec le client.");
+    const data = { carId, clientId, start:s, end:e, pricePerDay:price, extras, total: n*price + extras, deposit:+$("#fDep").value || 0, pickup, source:$("#fSrc").value, notes:$("#fNo").value.trim() };
     if (b) { Object.assign(b, data); syncPaid(b); }
     else {
       const nb = { id:uid("bk"), ...data, paid:0, payments:[], depositStatus:"none", depositKept:0, status:$("#fSt").value, createdAt:iso(new Date()), kmOut:null, kmIn:null, handover:null };
@@ -1894,7 +1997,7 @@ function handoverForm(id, phase){
     }
   }
   const late = isOut ? 0 : lateDays(b);
-  const st = { fuel: isOut ? 8 : (prev?.fuel ?? 8), photos: [], videos: [], damages: isOut ? [] : (prev?.damages || []).map(d => ({ ...d, old:true })) };
+  const st = { fuel: isOut ? 8 : (prev?.fuel ?? 8), photos: [], videos: [], damages: (isOut ? (c.damages || []) : (prev?.damages || [])).map(({ isNew, ...d }) => ({ ...d, old:true })) };
   const slots = ["Avant", "Arrière", "Côté gauche", "Côté droit"];
   const kmDefault = isOut ? c.km : (prev?.km || c.km) + 120 * daysBetween(b.start, b.end);
   const camIc = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1917,7 +2020,7 @@ function handoverForm(id, phase){
       ${!isOut && prev?.videos?.length ? `<div class="hint">Vidéo du départ, pour comparer :</div><div class="vids">${prev.videos.map(v => vidCard(v, false)).join("")}</div>` : ""}
     </section>
     <section class="ho-sec"><h4><span class="ho-n">3</span>Dégâts</h4>
-      <div class="hint">Touchez la voiture là où il y a une rayure, une bosse ou un éclat.${!isOut ? " Les points gris ont été notés au départ." : ""}</div>
+      <div class="hint">Touchez la voiture là où il y a une rayure, une bosse ou un éclat.${!isOut ? " Les points gris ont été notés au départ." : st.damages.length ? " Les points gris sont les dégâts déjà connus sur cette voiture (gardés d'une location à l'autre). Touchez « Réparé » si l'un d'eux a été réparé." : ""}</div>
       <div class="diagram edit" id="hDgm"></div>
       <div class="items" id="hDmgList" style="gap:6px"></div>
     </section>
@@ -1941,11 +2044,28 @@ function handoverForm(id, phase){
       <div class="f"><label for="hMethod">Moyen</label><select class="input" id="hMethod"><option>Espèces</option><option>Carte</option><option>Virement</option></select></div></div>`}
     </section>
     <section class="ho-sec"><h4><span class="ho-n">6</span>Confirmation du client</h4>
+      <div class="seg sign-mode" id="hMode"><button type="button" class="on" data-m="here">Le client signe ici</button><button type="button" data-m="remote">Envoyer au client (WhatsApp)</button></div>
       <div class="f"><label for="hSigner">Nom du client</label><input class="input" id="hSigner" value="${esc(cl?.name)}"></div>
-      <div class="sig"><canvas id="hSig"></canvas><span class="ph-txt">Le client signe ici avec le doigt</span><button type="button" class="btn btn-sm clr" id="hSigClr">Effacer</button></div>
-      <label style="display:flex;gap:10px;align-items:flex-start;font-size:.9rem;cursor:pointer"><input type="checkbox" id="hAgree" style="margin-top:3px"> Le client confirme l'état du véhicule ci-dessus (kilométrage, carburant, photos et dégâts).</label>
+      <div id="hHere" style="display:grid;gap:12px">
+        <div class="sig"><canvas id="hSig"></canvas><span class="ph-txt">Le client signe ici avec le doigt</span><button type="button" class="btn btn-sm clr" id="hSigClr">Effacer</button></div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:.9rem;cursor:pointer"><input type="checkbox" id="hAgree" style="margin-top:3px"> Le client confirme l'état du véhicule ci-dessus (kilométrage, carburant, photos et dégâts).</label>
+      </div>
+      <div id="hRemote" class="box hidden" style="font-size:.9rem;display:grid;gap:6px">
+        <b style="color:var(--ivory)">Le client n'est pas avec vous ?</b>
+        <span>Il reçoit un lien sur WhatsApp (${esc(cl?.phone)}) avec l'état des lieux : kilométrage, carburant, dégâts et équipements${isOut && !b.contract?.signedAt ? ", ainsi que le contrat de location" : ""}. Il vérifie et signe sur son téléphone, et sa signature arrive ici toute seule.</span>
+        <span class="muted" style="font-size:.82rem">${isOut ? "Le départ est enregistré tout de suite ; l'état des lieux reste « en attente de signature » jusqu'à ce que le client signe." : "Le retour est enregistré tout de suite ; l'état des lieux reste « en attente de signature » jusqu'à ce que le client signe."}</span>
+      </div>
       <div class="f full hidden" id="hErr"></div>
     </section>`, `<button class="btn btn-primary btn-lg" id="hOk">${isOut ? "Valider le départ" : "Valider le retour"}</button><button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button>`);
+  // missing papers: reminder at the top of the departure
+  if (isOut && docsMissing(cl).length) $("#drawer .box").insertAdjacentHTML("afterend", `<div class="top-alert warn"><span>Documents du client manquants : ${docsMissing(cl).join(", ")}. Ajoutez-les dans sa fiche (Clients → ${esc(cl?.name)} → Documents).</span></div>`);
+  let remote = false;
+  $$("#hMode button").forEach(btn => btn.onclick = () => {
+    remote = btn.dataset.m === "remote";
+    $$("#hMode button").forEach(x => x.classList.toggle("on", x === btn));
+    $("#hHere").classList.toggle("hidden", remote); $("#hRemote").classList.toggle("hidden", !remote); $("#hErr").classList.add("hidden");
+    $("#hOk").textContent = remote ? (isOut ? "Valider le départ et envoyer au client" : "Valider le retour et envoyer au client") : (isOut ? "Valider le départ" : "Valider le retour");
+  });
 
   hydratePhotos($("#drawer")); hydrateVideos($("#drawer"));
   // walk-around videos: recorded or imported, uploaded right away (local copy kept until it is online)
@@ -1987,7 +2107,7 @@ function handoverForm(id, phase){
   const drawDmg = () => {
     const marks = st.damages.map((d, i) => ({ ...d, n: i + 1 }));
     $("#hDgm").innerHTML = carSvg(marks, "hSvg");
-    $("#hDmgList").innerHTML = marks.length ? marks.map((d, i) => `<div class="dmg"><span class="dmg-n ${d.old ? "old" : ""}">${d.n}</span>${d.old ? `<span style="flex:1">${esc(d.note || "Dégât noté au départ")}</span><span class="muted" style="font-size:.78rem">départ</span>`
+    $("#hDmgList").innerHTML = marks.length ? marks.map((d, i) => `<div class="dmg"><span class="dmg-n ${d.old ? "old" : ""}">${d.n}</span>${d.old ? `<span style="flex:1">${esc(d.note || (isOut ? "Dégât déjà connu" : "Dégât noté au départ"))}</span>${isOut ? `<button type="button" class="btn btn-sm btn-ghost" data-dfix="${i}">Réparé</button>` : `<span class="muted" style="font-size:.78rem">départ</span>`}`
       : `<input class="input" data-dnote="${i}" placeholder="Rayure, bosse, éclat…" value="${esc(d.note || "")}"><button type="button" class="btn btn-sm btn-ghost icon-btn" data-ddel="${i}" aria-label="Supprimer ce dégât">${IC.x}</button>`}</div>`).join("")
       : `<div class="muted" style="font-size:.85rem">Aucun dégât noté.</div>`;
     $("#hSvg").onclick = e => {
@@ -1998,6 +2118,7 @@ function handoverForm(id, phase){
     };
     $$("[data-dnote]").forEach(inp => inp.oninput = () => { st.damages[+inp.dataset.dnote].note = inp.value; });
     $$("[data-ddel]").forEach(btn => btn.onclick = () => { st.damages.splice(+btn.dataset.ddel, 1); drawDmg(); });
+    $$("[data-dfix]").forEach(btn => btn.onclick = () => { if (confirm("Ce dégât a été réparé ? Il ne sera plus noté sur cette voiture.")){ st.damages.splice(+btn.dataset.dfix, 1); drawDmg(); } });
   };
   drawDmg();
   // return bill: late days + missing fuel + damages + other, minus what is already paid
@@ -2023,18 +2144,25 @@ function handoverForm(id, phase){
     const err = m => { const e = $("#hErr"); e.className = "f full err"; e.textContent = m; e.scrollIntoView({ block:"nearest" }); };
     const km = +$("#hKm").value;
     if (!km || km < (isOut ? 0 : prev?.km || 0)) return err(isOut ? "Indiquez le kilométrage." : `Le kilométrage doit être au moins ${(prev?.km || 0).toLocaleString("fr-FR")} km (départ).`);
-    if (pad.isEmpty()) return err("Le client doit signer avant de valider.");
-    if (!$("#hAgree").checked) return err("Cochez la confirmation du client.");
+    if (!remote && pad.isEmpty()) return err("Le client doit signer avant de valider.");
+    if (!remote && !$("#hAgree").checked) return err("Cochez la confirmation du client.");
     $("#hOk").disabled = true;
-    const signature = await photoPut(pad.data());
     const rec = { at: iso(new Date()), km, fuel: st.fuel, photos: st.photos, videos: st.videos, damages: st.damages.map(({ old, ...d }) => d),
-      equipment: Object.fromEntries($$("[data-eq]").map(x => [x.dataset.eq, x.checked])), signer: $("#hSigner").value.trim() || cl?.name, signature };
+      equipment: Object.fromEntries($$("[data-eq]").map(x => [x.dataset.eq, x.checked])), signer: $("#hSigner").value.trim() || cl?.name, signature: null };
+    if (remote){
+      // open WhatsApp right away (before any await, or the browser blocks the new tab)
+      rec.remote = { token:newUUID(), sentAt: iso(new Date()), withContract: isOut && !b.contract?.signedAt };
+      window.open(edlWa(b, rec, phase), "_blank", "noopener");
+    } else rec.signature = await photoPut(pad.data());
+    // known damage follows the car to its next rental
+    c.damages = rec.damages.map(({ isNew, ...d }) => d);
     if (isOut){
       b.handover = { out: rec }; b.status = "ongoing"; b.kmOut = km; c.km = Math.max(c.km, km);
       addPayment(b, $("#hPay").value, $("#hMethod").value, "pay", "Au départ");
       b.deposit = +$("#hDep").value || 0;
       if ($("#hDepIn").checked && b.deposit) b.depositStatus = "held";
-      refresh(); closeDrawer(); toast(`${c.model} est partie avec ${cl?.name} · état des lieux signé`);
+      refresh(); closeDrawer();
+      celebrate("Départ validé", `${c.model} est partie avec ${cl?.name}${remote ? " · lien de signature envoyé" : " · état des lieux signé"}`);
     } else {
       const f = fees();
       b.handover.in = rec; b.extras += f.extra; b.total += f.extra; b.status = "completed"; b.kmIn = km; c.km = Math.max(c.km, km);
@@ -2046,7 +2174,8 @@ function handoverForm(id, phase){
       if (b.depositStatus === "held"){ b.depositKept = keep; b.depositStatus = !keep ? "returned" : keep >= b.deposit ? "kept" : "partial"; }
       const nd = rec.damages.filter(d => d.isNew);
       b.notes = [b.notes, f.extra ? `Retour : ${[f.lateF && `retard ${dh(f.lateF)}`, f.fuelF && `carburant ${dh(f.fuelF)}`, f.dmgF && `dégâts ${dh(f.dmgF)}`, f.other && `autres ${dh(f.other)}`].filter(Boolean).join(", ")}.` : "", nd.length ? `Nouveaux dégâts : ${nd.map(d => d.note || "sans détail").join(", ")}.` : ""].filter(Boolean).join("\n");
-      refresh(); closeDrawer(); toast(`${c.model} est de retour${due(b) ? ` · reste ${dh(due(b))}` : ""}`);
+      refresh(); closeDrawer();
+      celebrate("Retour validé", `${c.model} est de retour${due(b) ? ` · reste ${dh(due(b))}` : ""}${remote ? " · lien de signature envoyé" : ""}`);
       // videos of this rental are now kept 30 days from today
       if (b.videoToken) sbRpc("set_handover_video_expiry", { p_token:b.videoToken }).then(exp => { [...(b.handover.out.videos || []), ...(rec.videos || [])].forEach(v => { if (v.up) v.exp = exp; }); save(); }).catch(() => {});
     }
@@ -2061,7 +2190,7 @@ function handoverView(id){
     <span>${h.damages.length} dégât(s)</span><span>${Object.entries(EQUIP).filter(([k]) => h.equipment?.[k] === false).map(([, v]) => `Manque : ${v}`).join(", ") || "Équipements complets"}</span><span>Signé par ${esc(h.signer)}</span></div>` : `<div><h5>${t}</h5><span class="muted">Pas encore fait</span></div>`;
   const marks = [...(o.damages || []).map((d, i) => ({ ...d, n: i + 1, old: !!r })), ...(r ? r.damages.filter(d => d.isNew).map((d, i) => ({ ...d, n: o.damages.length + i + 1 })) : [])];
   const photos = (h, t) => h?.photos?.length ? `<div class="hint" style="font-size:.82rem;color:var(--muted)">${t}</div><div class="photos">${h.photos.map(ph => `<div class="ph-thumb"><img data-photo="${ph.id}" alt="${esc(ph.label)}"><span class="lbl">${esc(ph.label)}</span></div>`).join("")}</div>` : "";
-  const sig = h => h?.signature ? `<img class="sig-img" data-sigph="${h.signature}" alt="Signature de ${esc(h.signer)}">` : "";
+  const sig = h => h?.signature ? `<img class="sig-img" data-sigph="${h.signature}" alt="Signature de ${esc(h.signer)}">` : h?.remote ? `<span class="st st-pending">En attente du client (lien envoyé le ${fmtD(h.remote.sentAt)})</span>` : "";
   openDrawer(`État des lieux · ${esc(c.model)}`, `
     <div class="compare">${col(o, "Départ")}${col(r, "Retour")}</div>
     ${r ? `<div class="sumline"><span>Distance parcourue</span><b>${(r.km - o.km).toLocaleString("fr-FR")} km</b></div>` : ""}
@@ -2070,7 +2199,7 @@ function handoverView(id){
     ${photos(o, "Photos au départ")}${photos(r, "Photos au retour")}
     ${[[o, "Vidéos au départ"], [r, "Vidéos au retour"]].map(([h, t]) => h?.videos?.length ? `<div class="hint" style="font-size:.82rem;color:var(--muted)">${t}</div><div class="vids">${h.videos.map(v => vidCard(v, !!r)).join("")}</div>` : "").join("")}
     ${o.demo && !o.photos.length ? `<div class="muted" style="font-size:.82rem">Exemple de démo : les photos et signatures apparaissent pour les états des lieux faits dans ce navigateur.</div>` : ""}
-    ${o.signature || r?.signature ? `<div class="compare"><div><h5>Signature départ</h5>${sig(o)}</div><div><h5>Signature retour</h5>${sig(r) || `<span class="muted">—</span>`}</div></div>` : ""}`,
+    ${o.signature || r?.signature || o.remote || r?.remote ? `<div class="compare"><div><h5>Signature départ</h5>${sig(o)}</div><div><h5>Signature retour</h5>${sig(r) || `<span class="muted">—</span>`}</div></div>` : ""}`,
     `<button class="btn btn-primary" data-act="pdf" data-id="${b.id}">${IC.doc}Contrat PDF</button>`);
   hydratePhotos($("#drawer")); hydrateVideos($("#drawer"));
   $$("img[data-sigph]", $("#drawer")).forEach(async img => { img.src = await photoGet(img.dataset.sigph) || ""; });
@@ -2087,13 +2216,27 @@ function signLink(b){
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(C)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return new URL(`../sign/#d=${b64}`, location.href).href;
 }
+/* état des lieux signed on the client's phone: the summary travels in the link, the signature comes back through Supabase */
+function edlLink(b, h, phase){
+  const c = carById(b.carId), cl = clientById(b.clientId), prevN = phase === "in" ? (b.handover.out?.damages || []).length : 0;
+  const C = { id:b.id, ref:contractRef(b), agency:db.agency.name, agencyPhone:db.agency.phone, client:cl?.name, phone:cl?.phone, idDoc: cl?.cin ? `CIN ${cl.cin}` : cl?.passport ? `Passeport ${cl.passport}` : "",
+    car:carName(c), plate:c?.plate, start:b.start, end:b.end, pickup:b.pickup, days:daysBetween(b.start, b.end), price:b.pricePerDay, extras:b.extras, total:b.total, paid:b.paid, deposit:b.deposit,
+    e:{ ph:phase, t:h.remote.token, ct:!!h.remote.withContract, at:h.at, km:h.km, fuel:FUEL[h.fuel],
+      dmg:h.damages.map((d, i) => ({ n:i + 1, note:d.note || "Sans détail", nw: phase === "in" && !!d.isNew })),
+      miss:Object.entries(EQUIP).filter(([k]) => h.equipment?.[k] === false).map(([, v]) => v), ph_n:(h.photos || []).length, vid_n:(h.videos || []).length, prevKm: phase === "in" ? b.handover.out?.km : null, prevN } };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(C)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return new URL(`../sign/#d=${b64}`, location.href).href;
+}
+const edlWa = (b, h, phase) => { const cl = clientById(b.clientId);
+  return waLink(cl?.phone, `Bonjour ${cl?.name?.split(" ")[0]}, voici l'état des lieux ${phase === "in" ? "du retour" : "du départ"} de votre location ${carName(carById(b.carId))}${h.remote.withContract ? " avec votre contrat de location" : ""}. Merci de le vérifier et de le signer ici : ${edlLink(b, h, phase)}`); };
+
 function signDrawer(id){
   const b = db.bookings.find(x => x.id === id), cl = clientById(b.clientId), link = signLink(b);
-  const msg = `Bonjour ${cl?.name?.split(" ")[0]}, voici votre contrat de location ${carName(carById(b.carId))} (${fmtD(b.start)} → ${fmtD(b.end)}). Merci de le lire et de le signer ici : ${link}`;
-  openDrawer("Envoyer pour signature", `
+  const msg = `Bonjour ${cl?.name?.split(" ")[0]}, voici votre contrat de réservation ${carName(carById(b.carId))} (${fmtD(b.start)} → ${fmtD(b.end)}). Merci de le lire et de le signer ici : ${link}`;
+  openDrawer("Contrat de réservation · signature", `
     <div class="box"><b style="color:var(--ivory)">${esc(cl?.name)}</b><div class="muted num">${esc(cl?.phone)} · contrat ${contractRef(b)}</div></div>
     <ol style="padding-left:20px;display:grid;gap:8px;color:var(--text);font-size:.92rem">
-      <li>Le client reçoit le lien sur WhatsApp et lit le contrat sur son téléphone.</li>
+      <li>Le client reçoit le lien sur WhatsApp et lit le contrat de réservation sur son téléphone.</li>
       <li>Il écrit son nom, signe avec le doigt et accepte les conditions.</li>
       <li>La signature arrive ici toute seule, et le contrat passe à « Signé » avec sa signature dans le PDF. Le client n'a rien à vous renvoyer.</li>
     </ol>
@@ -2255,7 +2398,8 @@ async function contractPDF(id){
     // photos (up to 4) and signature, to the right
     let px = M + 112, py = top;
     for (const ph of (h.photos || []).slice(0, 4)){ const src = await photoGet(ph.id); if (src){ try { doc.addImage(src, "JPEG", px, py, 33, 24.5); } catch(e){} doc.setFontSize(7); ink(110,110,118); doc.text(T(ph.label), px, py + 27.5); } px += 36; if (px > W - M - 30){ px = M + 112; py += 31; } }
-    if (h.signature){ const sg = await photoGet(h.signature); if (sg){ try { doc.addImage(sg, "PNG", M + 38, top + 46, 48, 16); } catch(e){} doc.setFontSize(7.5); ink(110,110,118); doc.text(T(`Signature du client · ${h.signer}`), M + 38, top + 64); } }
+    if (h.signature){ const sg = await photoGet(h.signature); if (sg){ try { doc.addImage(sg, "PNG", M + 38, top + 46, 48, 16); } catch(e){} doc.setFontSize(7.5); ink(110,110,118); doc.text(T(`Signature du client · ${h.signer}${h.remote?.signedAt ? ` · signé sur son téléphone le ${fmtDT(h.remote.signedAt)}` : ""}`), M + 38, top + 64, { maxWidth: 70 }); } }
+    else if (h.remote){ doc.setFontSize(8); ink(170, 110, 0); doc.text(T(`Signature du client en attente (lien envoyé le ${fmtD(h.remote.sentAt)})`), M + 38, top + 58, { maxWidth: 70 }); }
     y = top + 67;
   };
   if (b.handover?.out) await hoBlock(b.handover.out, "État des lieux au départ");
@@ -2418,6 +2562,8 @@ function clientDetail(id){
     <div class="box"><dl class="kv"><dt>Téléphone</dt><dd class="num">${esc(c.phone)}</dd><dt>Ville</dt><dd>${esc(c.city || "—")}</dd>
       <dt>${c.cin ? "CIN" : "Passeport"}</dt><dd class="num">${esc(c.cin || c.passport || "—")}</dd><dt>Permis</dt><dd class="num">${esc(c.licence || "—")}</dd>
       <dt>Locations terminées</dt><dd>${bs.filter(b=>b.status==="completed").length}</dd></dl></div>
+    <div class="box"><h4>Documents du client</h4><div class="hint" style="margin-bottom:8px">Photos de la CIN, du permis, du passeport… Touchez une case pour prendre la photo ou choisir l'image. Elles restent dans ce navigateur.</div>${docsBox(id)}
+      ${docsMissing(c).length ? `<div class="muted" style="font-size:.82rem;margin-top:8px">Manque : ${docsMissing(c).join(", ")}.</div>` : `<div style="font-size:.82rem;margin-top:8px;color:#3cc796;font-weight:600">✓ Pièce d'identité et permis enregistrés</div>`}</div>
     ${c.notes ? `<div class="box"><h4>Notes</h4>${esc(c.notes)}</div>` : ""}
     <div class="sec"><div class="sec-head"><h2 class="h-display" style="font-size:1.15rem">Locations & contrats</h2><span class="count">${bs.length}</span></div>
       <div class="items">${bs.map(b => item({ attrs:`data-bk="${b.id}"`, lead: dateBox(b.start), title: esc(carName(carById(b.carId))),
@@ -2426,6 +2572,7 @@ function clientDetail(id){
     `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(c.phone, `Bonjour ${c.name.split(" ")[0]}, ici ${db.agency.name}.`)}">${IC.wa}WhatsApp</a><button class="btn btn-primary" id="clNew">Nouvelle réservation</button><button class="btn" id="clEdit">Modifier</button>`);
   $("#clNew").onclick = () => { bookingForm(null, {}); $("#fCl").value = id; $("#fCl").dispatchEvent(new Event("change")); };
   $("#clEdit").onclick = () => clientForm(id);
+  bindDocs(id);
   bindCommon($("#drawer"));
 }
 function clientForm(id){
