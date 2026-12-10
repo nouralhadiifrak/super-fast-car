@@ -79,3 +79,14 @@ When the client signs, the page sends the signature to Supabase (project `super-
 - Each link carries a random secret token for that contract. The table `contract_signatures` can't be read or written directly: row-level security is on and the `anon` role has no table rights. Two `SECURITY DEFINER` functions are the only way in: `submit_contract_signature` (saves one signature per token, first one wins) and `get_contract_signatures` (returns signatures only for tokens you already know). The Supabase advisor flags both as callable by `anon`; that is on purpose.
 - The publishable key in the pages is meant to be public.
 - If the client is offline, the page falls back to sending the PDF on WhatsApp, and "Marquer comme signé" still works.
+
+## Animations (public site)
+
+`js/motion.js`, with GSAP 3.15.0, ScrollTrigger and Lenis 1.3.27 in `js/vendor/` (same set as the Torrais site):
+
+- **Hero:** lines of the title rise one by one, the numbers count up, the photo settles with a slight zoom, and a parallax plays while scrolling (computer).
+- **Smooth scrolling** on computers (Lenis), and a thin red progress bar at the top.
+- **Section titles** rise word by word; sections, conditions and car cards appear in cascade (cards: computer only, to keep phones light). The condition numbers count up.
+- **Filters:** the cars shown arrive in cascade.
+- **"Réserver" on a car:** its photo flies into the reservation summary while the page scrolls to the form.
+- Nothing moves when the visitor has asked for reduced motion, or if the libraries fail to load (the page then shows normally).
