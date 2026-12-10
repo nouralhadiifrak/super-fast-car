@@ -258,7 +258,8 @@ async function buildPDF(name, at, hash, signature){
 }
 
 function done(name, at, hash, pdf, sent){
-  const wa = `https://wa.me/${String(C.agencyPhone).replace(/\D/g, "")}?text=${encodeURIComponent(`Bonjour ${C.agency}, j'ai signé le ${DOC_NAME} ${C.ref} (${C.car}, du ${new Date(C.start).toLocaleDateString("fr-FR")} au ${new Date(C.end).toLocaleDateString("fr-FR")}) le ${fmtDT(at)}. Empreinte : ${hash.slice(0, 12)}.`)}`;
+  const waN = (d => /^0[5-7]\d{8}$/.test(d) ? "212" + d.slice(1) : d)(String(C.agencyPhone).replace(/\D/g, ""));
+  const wa = `https://wa.me/${waN}?text=${encodeURIComponent(`Bonjour ${C.agency}, j'ai signé le ${DOC_NAME} ${C.ref} (${C.car}, du ${new Date(C.start).toLocaleDateString("fr-FR")} au ${new Date(C.end).toLocaleDateString("fr-FR")}) le ${fmtDT(at)}. Empreinte : ${hash.slice(0, 12)}.`)}`;
   const canShare = pdf && navigator.canShare && navigator.canShare({ files:[pdf] });
   $("#content").innerHTML = `
   <section class="card done">
