@@ -437,7 +437,8 @@ body{font-size:15px}
 .mini.ok{color:#3cc796;background:rgba(25,158,112,.12)}
 .mini.warn{color:#e0a92e;background:rgba(201,133,0,.14)}
 .mini.crit{color:#ff8a8e;background:rgba(225,38,45,.14)}
-.tiles.money{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tiles.money{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1280px){.tiles.money{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tile.sm{min-height:0;padding:14px 16px;gap:4px}
 .tile.sm .n{font-size:1.55rem}
 .banner-late{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(225,38,45,.12);border:1px solid rgba(225,38,45,.55);color:#ffd0d2;cursor:pointer;font-weight:600;text-align:left;width:100%}
@@ -519,6 +520,8 @@ mark{background:rgba(225,38,45,.35);color:inherit;border-radius:3px;padding:0 1p
 }
 @media (max-width:520px){
   .demo-pill{display:none}
+  .demo-reset span{display:none}
+  .demo-reset{width:40px;padding:0;justify-content:center}
   .tile{min-height:104px;padding:14px}
   .tile .n{font-size:1.9rem}
   .item{flex-wrap:wrap;gap:10px 12px}
@@ -528,7 +531,7 @@ mark{background:rgba(225,38,45,.35);color:inherit;border-radius:3px;padding:0 1p
   .item .chev{display:none}
   .quick .btn{min-height:58px;font-size:.78rem}
   .quick.q4{grid-template-columns:repeat(2,1fr)}
-  .tiles.money{grid-template-columns:minmax(0,1fr)}
+  .tiles.money{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .compare{grid-template-columns:1fr}
   .checks{grid-template-columns:1fr}
@@ -579,6 +582,7 @@ mark{background:rgba(225,38,45,.35);color:inherit;border-radius:3px;padding:0 1p
       </div>
       <div class="top-right">
         <span class="demo-pill">Mode démo</span>
+        <button class="btn btn-sm demo-reset hidden" id="demoReset" title="Regénère les données d'exemple à partir d'aujourd'hui"><svg viewBox="0 0 24 24" width="16" height="16" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Réinitialiser la démo</span></button>
         <button class="btn gs-btn" id="gsBtn" aria-label="Rechercher"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Rechercher</span></button>
         <button class="btn btn-primary" id="newBooking"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Réservation</span></button>
       </div>
@@ -607,7 +611,7 @@ mark{background:rgba(225,38,45,.35);color:inherit;border-radius:3px;padding:0 1p
    DATA — demo store in localStorage (one key). Reset from Paramètres.
    ============================================================ */
 const STORE_KEY = "sfc-dash-v1";
-const DATA_VERSION = 3;
+const DATA_VERSION = 4;   // bump to rebuild everyone's demo data
 /* agency signature + stamp printed on every contract (placeholder until the owner draws their own) */
 const AGENCY_SIG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120">
   <g transform="rotate(-8 250 62)" fill="none" stroke="#c81e26" stroke-width="2.2" opacity=".85">
@@ -650,150 +654,194 @@ const sameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime();
 const daysBetween = (a, b) => Math.max(1, Math.ceil((new Date(b) - new Date(a)) / DAY));
 const overlap = (a1, a2, b1, b2) => new Date(a1) < new Date(b2) && new Date(b1) < new Date(a2);
 
+/* ============================================================
+   DEMO DATA — every date is computed from TODAY when the demo is built,
+   and moved forward each new day (see refreshDemoDates), so the demo never looks old.
+   Never write a fixed date here: use at(dayOffset, hour) or addDays(t0, n).
+   ============================================================ */
 const CAR_BASE = [
-  { id:"sandero", brand:"Dacia",      model:"Sandero", year:2023, price:199, gear:"Manuelle",    fuel:"Diesel",  plate:"12345-A-6",  km:38400 },
-  { id:"logan",   brand:"Dacia",      model:"Logan",   year:2023, price:249, gear:"Manuelle",    fuel:"Diesel",  plate:"23456-B-6",  km:41250 },
-  { id:"clio",    brand:"Renault",    model:"Clio 5",  year:2023, price:249, gear:"Manuelle",    fuel:"Diesel",  plate:"34567-A-6",  km:29800 },
-  { id:"c3",      brand:"Citroën",    model:"C3",      year:2022, price:249, gear:"Manuelle",    fuel:"Diesel",  plate:"45678-D-6",  km:52300 },
-  { id:"accent",  brand:"Hyundai",    model:"Accent",  year:2021, price:299, gear:"Automatique", fuel:"Essence", plate:"56789-H-6",  km:67100 },
-  { id:"golf",    brand:"Volkswagen", model:"Golf 8",  year:2021, price:499, gear:"Automatique", fuel:"Diesel",  plate:"67890-W-6",  km:58900 },
-  { id:"tucson",  brand:"Hyundai",    model:"Tucson",  year:2023, price:499, gear:"Automatique", fuel:"Diesel",  plate:"78901-B-6",  km:24600 },
+  { id:"picanto", brand:"Kia",     model:"Picanto", year:2023, price:250, gear:"Manuelle",    fuel:"Essence", plate:"41872-D-6",  km:21400, color:"#b3202a" },
+  { id:"sandero", brand:"Dacia",   model:"Sandero", year:2023, price:270, gear:"Manuelle",    fuel:"Diesel",  plate:"12345-A-6",  km:38400, photo:"sandero" },
+  { id:"logan",   brand:"Dacia",   model:"Logan",   year:2023, price:280, gear:"Manuelle",    fuel:"Diesel",  plate:"23456-B-6",  km:41250, photo:"logan" },
+  { id:"clio",    brand:"Renault", model:"Clio 5",  year:2024, price:320, gear:"Manuelle",    fuel:"Diesel",  plate:"34567-A-1",  km:19800, photo:"clio" },
+  { id:"p208",    brand:"Peugeot", model:"208",     year:2023, price:340, gear:"Manuelle",    fuel:"Essence", plate:"58214-H-6",  km:27300, color:"#d9d9de" },
+  { id:"yaris",   brand:"Toyota",  model:"Yaris",   year:2024, price:360, gear:"Automatique", fuel:"Hybride", plate:"60931-W-6",  km:15600, color:"#8b949e" },
+  { id:"accent",  brand:"Hyundai", model:"Accent",  year:2022, price:380, gear:"Automatique", fuel:"Essence", plate:"56789-H-6",  km:57100, photo:"accent" },
+  { id:"duster",  brand:"Dacia",   model:"Duster",  year:2023, price:450, gear:"Manuelle",    fuel:"Diesel",  plate:"73148-B-33", km:44900, color:"#a4622b" },
+  { id:"octavia", brand:"Skoda",   model:"Octavia", year:2023, price:520, gear:"Automatique", fuel:"Diesel",  plate:"82057-D-1",  km:33700, color:"#2b3a4a" },
+  { id:"tucson",  brand:"Hyundai", model:"Tucson",  year:2024, price:600, gear:"Automatique", fuel:"Diesel",  plate:"78901-B-6",  km:18600, photo:"tucson" },
 ];
+// fake numbers only (06 / 07), fake CIN and licence numbers
 const CLIENT_BASE = [
-  ["Yassine El Amrani","+212 6 61 23 45 67","Casablanca"],["Salma Bennani","+212 6 62 34 56 78","Rabat"],
-  ["Omar Tazi","+212 6 63 45 67 89","Casablanca"],["Khadija Alaoui","+212 6 64 56 78 90","Mohammedia"],
-  ["Mehdi Chraibi","+212 6 65 67 89 01","Casablanca"],["Imane Berrada","+212 6 66 78 90 12","Marrakech"],
-  ["Hamza Idrissi","+212 6 67 89 01 23","Casablanca"],["Nadia Fassi","+212 6 68 90 12 34","Fès"],
-  ["Anas Lahlou","+212 6 69 01 23 45","Casablanca"],["Sara Benjelloun","+212 6 70 12 34 56","Tanger"],
-  ["Karim Ziani","+212 6 71 23 45 67","Casablanca"],["Youssef Naciri","+212 6 72 34 56 78","El Jadida"],
-  ["Leila Mansouri","+212 6 73 45 67 89","Casablanca"],["Rachid Ouazzani","+212 6 74 56 78 90","Agadir"],
-  ["Ghita Sefrioui","+212 6 75 67 89 01","Casablanca"],["Adam Kettani","+212 6 76 78 90 12","Rabat"],
-  ["Julien Martin","+33 6 12 34 56 78","Lyon (France)"],["Emma Dubois","+33 6 23 45 67 89","Paris (France)"],
-  ["Lucas Moreau","+32 4 70 12 34 56","Bruxelles (Belgique)"],["Ines Haddad","+212 6 77 89 01 23","Casablanca"],
+  ["Yassine El Amrani","06 61 23 45 67","Casablanca","BE482913","12/485926"], ["Salma Bennani","06 62 34 56 78","Rabat","A732615","07/319584"],
+  ["Omar Tazi","07 63 45 67 89","Casablanca","BK215478","15/602347"], ["Khadija Alaoui","06 64 56 78 90","Mohammedia","BH903142","19/228470"],
+  ["Mehdi Chraibi","07 65 67 89 01","Casablanca","BJ367205","11/754103"], ["Imane Berrada","06 66 78 90 12","Marrakech","EE128840","20/146928"],
+  ["Hamza Idrissi","07 67 89 01 23","Casablanca","BE774109","16/583291"], ["Nadia Fassi","06 68 90 12 34","Fès","C455672","08/937215"],
+  ["Anas Lahlou","07 69 01 23 45","Casablanca","BK690331","21/417806"], ["Sara Benjelloun","06 70 12 34 56","Tanger","K318807","13/268154"],
+  ["Karim Ziani","07 71 23 45 67","Casablanca","BH142596","18/691437"], ["Youssef Naciri","06 72 34 56 78","El Jadida","M227914","10/385620"],
+  ["Leila Mansouri","07 73 45 67 89","Casablanca","BE561208","22/104763"], ["Rachid Ouazzani","06 74 56 78 90","Agadir","J604129","09/572981"],
+  ["Ghita Sefrioui","07 75 67 89 01","Casablanca","BJ803356","17/836204"], ["Adam Kettani","06 76 78 90 12","Rabat","A915073","14/450319"],
+  ["Ines Haddad","07 77 89 01 23","Casablanca","BK338490","23/219675"], ["Zakaria Bouzid","06 78 90 12 34","Kénitra","G702581","12/908346"],
 ];
+const DEMO = true;   // demo mode: data is generated in this browser; set to false once the real server is connected
 
-/* deterministic demo data, laid out around today's date */
+/* the demo is generated around today's date (same layout every day, only the dates move) */
 function seed(){
-  let s = 20261106;
+  let s = 20261210;
   const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const pick = a => a[Math.floor(rnd()*a.length)];
+  const pick = a => a[Math.floor(rnd() * a.length)];
   const t0 = startOfDay(new Date());
-  const at = (dayOffset, hour) => { const d = addDays(t0, dayOffset); d.setHours(hour, 0, 0, 0); return d; };
-  const today = new Date().getFullYear();
+  const at = (dayOffset, hour, min = 0) => { const d = addDays(t0, dayOffset); d.setHours(hour, min, 0, 0); return d; };
+  const year = t0.getFullYear();
 
-  const cars = CAR_BASE.map((c, i) => ({
-    ...c, photo:`../images/cars/${c.id}.webp`,
-    insuranceUntil: isoDate(addDays(t0, [190, 18, 240, 95, 9, 300, 150][i])),
-    inspectionUntil: isoDate(addDays(t0, [260, 140, 330, 25, 120, 60, 400][i])),
-    vignetteYear: i === 3 ? today - 1 : today,
-    nextServiceKm: c.km + [4600, 750, 9200, 2100, -300, 5100, 7400][i],
-    maintenance: [], serviceLog: [], notes:""
+  const cars = CAR_BASE.map(({ photo, color, ...c }) => ({
+    ...c, photo: photo ? `../images/cars/${photo}.webp` : "", color: color || "",
+    insuranceUntil: isoDate(addDays(t0, { logan:12, octavia:160, yaris:240 }[c.id] ?? 120 + Math.floor(rnd() * 200))),
+    inspectionUntil: isoDate(addDays(t0, { duster:21 }[c.id] ?? 90 + Math.floor(rnd() * 250))),
+    vignetteYear: year,
+    nextServiceKm: c.km + ({ duster:600, sandero:900, accent:350 }[c.id] ?? 3000 + Math.floor(rnd() * 6) * 1000),
+    maintenance: [], serviceLog: [], damages: [], notes: ""
   }));
-  const clients = CLIENT_BASE.map(([name, phone, city], i) => ({
-    id:"cl"+i, name, phone, city,
-    cin: phone.startsWith("+212") ? `${pick(["BE","BK","BH","A","BJ"])}${100000 + Math.floor(rnd()*899999)}` : "",
-    passport: phone.startsWith("+212") ? "" : `${pick(["18","20","21"])}AB${10000 + Math.floor(rnd()*89999)}`,
-    licence: `${10 + Math.floor(rnd()*89)}/${100000 + Math.floor(rnd()*899999)}`,
-    blacklisted: i === 13, notes: i === 13 ? "Retour avec 2 jours de retard et rayure non déclarée (juin)." : ""
-  }));
-  const C = id => cars.find(c => c.id === id);
+  const clients = CLIENT_BASE.map(([name, phone, city, cin, licence], i) => ({ id:"cl" + i, name, phone, city, cin, passport:"", licence, blacklisted:false, notes:"" }));
+  clients.push({ id:"cl" + clients.length, name:"Driss Lamrani", phone:"06 79 01 23 45", city:"Casablanca", cin:"BE219934", passport:"", licence:"11/663508",
+    blacklisted:true, notes:"Retour avec 2 jours de retard et rayure non déclarée lors d'une location précédente." });
+  const C = id => cars.find(c => c.id === id), CL = id => clients.find(c => c.id === id);
 
-  // fixed situations so "today" always has something to manage
-  cars.find(c => c.id === "golf").maintenance.push({ id:"mt1", from: isoDate(addDays(t0,-1)), to: isoDate(addDays(t0,2)), reason:"Vidange + plaquettes de frein" });
-  const fixtures = [
-    { carId:"sandero", clientId:"cl0",  start:at(-3,10), end:at(0,18), status:"ongoing",   source:"Agence" },     // return today
-    { carId:"clio",    clientId:"cl1",  start:at(0,11),  end:at(4,11), status:"confirmed", source:"WhatsApp" },   // departure today
-    { carId:"accent",  clientId:"cl16", start:at(-6,9),  end:at(-1,9), status:"ongoing",   source:"Site web" },   // late return
-    { carId:"logan",   clientId:"cl2",  start:at(-1,14), end:at(5,14), status:"ongoing",   source:"Téléphone" },
-    { carId:"tucson",  clientId:"cl17", start:at(3,10),  end:at(10,10), status:"pending",  source:"Site web" },
-    { carId:"c3",      clientId:"cl5",  start:at(2,9),   end:at(5,9),  status:"pending",   source:"WhatsApp" },
-    { carId:"c3",      clientId:"cl8",  start:at(0,17),  end:at(1,17), status:"confirmed", source:"Agence" },     // second departure today
+  // the Peugeot 208 is in the garage right now
+  C("p208").maintenance.push({ id:"mt1", from: isoDate(addDays(t0, -1)), to: isoDate(addDays(t0, 1)), reason:"Vidange + plaquettes de frein" });
+
+  /* 20 rentals laid out around today:
+     past → returned and paid · ongoing (one late, one without its deposit) · 2 departures and 1 return today · most of them in the next 30 days */
+  const plan = [
+    // past: returned, paid, deposit given back
+    { car:"sandero", cl:0,  s:[-28,10], e:[-24,10], st:"completed", src:"Agence",    pk:"Agence" },
+    { car:"clio",    cl:5,  s:[-25,9],  e:[-21,18], st:"completed", src:"Site web",  pk:"Aéroport Mohammed V" },
+    { car:"duster",  cl:9,  s:[-22,11], e:[-15,11], st:"completed", src:"WhatsApp",  pk:"Aéroport Mohammed V", extras:300 },
+    { car:"picanto", cl:4,  s:[-19,14], e:[-16,14], st:"cancelled", src:"Téléphone", pk:"Agence" },
+    { car:"octavia", cl:13, s:[-18,9],  e:[-14,9],  st:"completed", src:"WhatsApp",  pk:"Agence" },
+    { car:"tucson",  cl:11, s:[-12,16], e:[-6,16],  st:"completed", src:"Agence",    pk:"Aéroport Mohammed V" },
+    { car:"p208",    cl:3,  s:[-9,10],  e:[-5,10],  st:"completed", src:"WhatsApp",  pk:"Agence" },
+    // with the client now
+    { car:"accent",  cl:16, s:[-5,9],   e:[-1,18],  st:"ongoing",   src:"Site web",  pk:"Aéroport Mohammed V", late:true },   // not back since yesterday
+    { car:"logan",   cl:2,  s:[-3,14],  e:[0,18],   st:"ongoing",   src:"Téléphone", pk:"Agence" },                            // comes back today
+    { car:"yaris",   cl:7,  s:[-2,10],  e:[3,10],   st:"ongoing",   src:"WhatsApp",  pk:"Agence", noDeposit:true },            // deposit never received
+    // leaving today
+    { car:"clio",    cl:1,  s:[0,11],   e:[4,11],   st:"confirmed", src:"WhatsApp",  pk:"Aéroport Mohammed V", signed:true },
+    { car:"picanto", cl:8,  s:[0,16],   e:[2,16],   st:"confirmed", src:"Agence",    pk:"Agence" },
+    // next 30 days
+    { car:"sandero", cl:10, s:[2,9],    e:[6,9],    st:"confirmed", src:"Site web",  pk:"Agence", signed:true },
+    { car:"duster",  cl:17, s:[3,10],   e:[10,10],  st:"pending",   src:"Site web",  pk:"Aéroport Mohammed V", bookedToday:true },
+    { car:"p208",    cl:6,  s:[5,14],   e:[8,14],   st:"confirmed", src:"Téléphone", pk:"Agence", sent:true, bookedToday:true },
+    { car:"octavia", cl:12, s:[7,10],   e:[12,10],  st:"confirmed", src:"WhatsApp",  pk:"Aéroport Mohammed V", signed:true, extras:200 },
+    { car:"tucson",  cl:14, s:[9,11],   e:[16,11],  st:"confirmed", src:"Agence",    pk:"Aéroport Mohammed V", signed:true },
+    { car:"accent",  cl:15, s:[12,9],   e:[15,9],   st:"pending",   src:"WhatsApp",  pk:"Agence" },
+    { car:"logan",   cl:3,  s:[18,10],  e:[22,10],  st:"confirmed", src:"Agence",    pk:"Agence", bookedToday:true },
+    { car:"yaris",   cl:5,  s:[24,9],   e:[29,9],   st:"confirmed", src:"Site web",  pk:"Aéroport Mohammed V", signed:true },
   ];
-  const bookings = [];
-  const busy = id => [...bookings.filter(b => b.carId === id), ...C(id).maintenance.map(m => ({start:m.from, end:addDays(m.to,1)}))];
-  const add = (o) => {
-    const car = C(o.carId), days = daysBetween(o.start, o.end);
-    const total = days * car.price + (o.extras || 0);
-    // booked a few days before it starts, and never in the future (future rentals were booked a while ago)
-    const createdAt = new Date(Math.min(+addDays(o.start, -Math.ceil(rnd()*5)), Date.now() - Math.max(0, new Date(o.start) - Date.now()) / 4 - 36e5));
-    // a completed rental was paid in full (often an advance, then the rest at pick-up); a cancelled one was refunded
+  const DMG = [{ x:62, y:40, note:"Rayure pare-chocs avant" }, { x:150, y:200, note:"Petite bosse portière droite" }, { x:100, y:118, note:"Éclat sur le pare-brise" }, { x:34, y:285, note:"Jante arrière gauche rayée" }];
+  const rec = (b, when, km, fuel, damages) => ({ at:iso(when), km, fuel, damages, photos:[], equipment:{ spare:true, jack:true, vest:true, papers:true }, notes:"", signer: CL(b.clientId).name, signature:null, demo:true });
+  const now = new Date();
+  const bookings = plan.map((o, i) => {
+    const car = C(o.car), start = at(...o.s), end = at(...o.e), days = daysBetween(start, end), extras = o.extras || 0, total = days * car.price + extras;
+    // booked 2 to 9 days before departure, never later than an hour ago
+    // a few were booked earlier today (advance paid today, so "Encaissé ce mois" is never empty, even on the 1st)
+    const createdAt = o.bookedToday ? new Date(+now - Math.min(36e5 * (1 + i % 3), (now - t0) / 2))
+      : new Date(Math.min(+addDays(start, -(2 + (i * 3) % 8)), +now - 36e5 * (2 + i)));
     const payments = [];
-    const pay = (amount, date, method, kind = "pay", note = "") => { if (amount > 0) payments.push({ id:uid("py"), date:iso(date), amount:Math.round(amount), method, kind, note }); };
-    const adv = o.status === "pending" ? 0 : Math.round(total * pick([0, .3, .3, .5]));
-    pay(adv, createdAt, pick(["Virement","Espèces","Carte"]), "pay", "Avance");
-    if (o.status === "completed") pay(total - adv, o.start, pick(["Espèces","Espèces","Carte"]), "pay", "Solde");
-    if (o.status === "ongoing") pay(Math.round((total - adv) * pick([0, 1, 1])), o.start, "Espèces", "pay", "Solde");
-    if (o.status === "cancelled" && adv) pay(adv, addDays(createdAt, 1), "Virement", "refund", "Remboursement annulation");
-    const paid = payments.reduce((s, p) => s + (p.kind === "refund" ? -p.amount : p.amount), 0);
-    bookings.push({ id: uid("bk"), carId:o.carId, clientId:o.clientId, start: iso(o.start), end: iso(o.end), pricePerDay: car.price,
-      extras: o.extras || 0, total, paid, payments, deposit: car.price >= 400 ? 5000 : 3000,
-      depositStatus: o.status === "completed" ? "returned" : o.status === "ongoing" ? "held" : "none", depositKept: 0,
-      status:o.status, source:o.source || "Agence",
-      pickup: pick(["Agence","Agence","Agence","Aéroport Mohammed V","Gare Casa-Port","Livraison à domicile"]),
-      notes:"", createdAt: iso(createdAt), kmOut:null, kmIn:null, handover:null });
-  };
-  fixtures.forEach(add);
-
-  cars.forEach(car => {
-    let cur = addDays(t0, -150);
-    while (cur < addDays(t0, 26)){
-      cur = addDays(cur, cur > t0 ? 2 + Math.floor(rnd()*8) : Math.floor(rnd()*4));   // future: leave room for walk-in clients
-      const len = 1 + Math.floor(rnd() * (rnd() < .2 ? 10 : 5));
-      const start = new Date(cur); start.setHours(pick([9,10,11,14,16,18]));
-      const end = addDays(start, len);
-      if (busy(car.id).some(b => overlap(start, end, addDays(b.start,-1), addDays(b.end,1)))) { cur = addDays(cur, 2); continue; }
-      const now = new Date();
-      let status = end < now ? "completed" : start <= now ? "ongoing" : "confirmed";
-      if (status === "ongoing") { cur = addDays(cur, 1); continue; }           // ongoing rentals come only from fixtures
-      if (status === "completed" && rnd() < .08) status = "cancelled";
-      if (status === "confirmed" && rnd() < .12) status = "pending";
-      add({ carId:car.id, clientId:"cl" + Math.floor(rnd()*clients.length), start, end, status,
-            source: pick(["Agence","WhatsApp","WhatsApp","Site web","Téléphone"]), extras: rnd() < .15 ? pick([150, 200, 300]) : 0 });
-      cur = addDays(end, 1);
+    const pay = (amount, date, method, note) => { if (amount > 0) payments.push({ id:"py" + i + payments.length, date:iso(date), amount:Math.round(amount), method, kind:"pay", note }); };
+    const adv = o.st === "pending" ? 0 : Math.round(total * [.3, .5, .3, 0.4][i % 4] / 10) * 10;
+    pay(adv, createdAt, ["Virement", "Espèces", "Carte"][i % 3], "Avance");
+    if (o.st === "completed") pay(total - adv, start, ["Espèces", "Carte"][i % 2], "Solde");
+    if (o.st === "ongoing") pay(o.late ? Math.round((total - adv) / 2) : total - adv, start, "Espèces", "Solde");
+    if (o.st === "cancelled" && adv) payments.push({ id:"py" + i + "r", date:iso(addDays(createdAt, 1)), amount:adv, method:"Virement", kind:"refund", note:"Remboursement annulation" });
+    const paid = payments.reduce((x, p) => x + (p.kind === "refund" ? -p.amount : p.amount), 0);
+    const b = { id:"bk" + String(i + 1).padStart(2, "0") + "d", carId:car.id, clientId:"cl" + o.cl, start:iso(start), end:iso(end), pricePerDay:car.price, extras, total, paid, payments,
+      deposit: car.price >= 450 ? 5000 : 3000, depositKept:0,
+      depositStatus: o.st === "completed" ? "returned" : o.st === "ongoing" ? (o.noDeposit ? "none" : "held") : "none",
+      status:o.st, source:o.src, pickup:o.pk, notes: o.noDeposit ? "Caution promise par virement, pas encore reçue." : "", createdAt:iso(createdAt), kmOut:null, kmIn:null, handover:null };
+    // contracts: signed at the agency for past rentals, online for some upcoming ones
+    if (o.st === "completed" || o.st === "ongoing") b.contract = { signedAt:iso(start), signer:CL(b.clientId).name, method:"agency" };
+    else if (o.signed) b.contract = { signedAt:iso(new Date(+createdAt + 5 * 36e5)), signer:CL(b.clientId).name, method:"online", sentAt:iso(createdAt) };
+    else if (o.sent) b.contract = { sentAt:iso(createdAt) };
+    return b;
+  });
+  // état des lieux for rentals that already left (demo: no photos, those exist only for handovers done in this browser)
+  bookings.forEach((b, i) => {
+    const car = C(b.carId);
+    if (b.status === "completed"){
+      b.kmOut = car.km - 2600 - i * 180; b.kmIn = b.kmOut + 140 * daysBetween(b.start, b.end);
+      const d = i % 3 === 0 ? [DMG[i % 4]] : [];
+      b.handover = { out: rec(b, b.start, b.kmOut, 8, d), in: rec(b, b.end, b.kmIn, i % 2 ? 8 : 6, d) };
+      car.damages = d.map(x => ({ ...x }));
     }
+    if (b.status === "ongoing"){ b.kmOut = car.km; b.handover = { out: rec(b, b.start, b.kmOut, 8, car.damages) }; }
   });
-  // demo état des lieux (no photos: those only exist for handovers done in this browser)
-  const DMG = [{x:62,y:40,note:"Rayure pare-chocs avant"},{x:150,y:200,note:"Petite bosse portière droite"},{x:100,y:118,note:"Éclat sur le pare-brise"},{x:34,y:285,note:"Jante arrière gauche rayée"}];
-  const rec = (b, at, km, fuel, damages) => ({ at:iso(at), km, fuel, damages, photos:[], equipment:{ spare:true, jack:true, vest:true, papers:true }, notes:"", signer: clients.find(c => c.id === b.clientId).name, signature:null, demo:true });
-  bookings.filter(b => b.status === "completed").forEach(b => {
-    const car = C(b.carId); b.kmOut = car.km - 3000; b.kmIn = b.kmOut + 120 * daysBetween(b.start, b.end);
-    const d = DMG.filter(() => rnd() < .25);
-    b.handover = { out: rec(b, b.start, b.kmOut, 8, d), in: rec(b, b.end, b.kmIn, pick([8, 8, 6]), d) };
-  });
-  bookings.filter(b => b.status === "ongoing").forEach(b => { b.kmOut = C(b.carId).km; b.handover = { out: rec(b, b.start, b.kmOut, 8, DMG.filter(() => rnd() < .3)) }; });
 
+  // expenses of this month and last month (rent, washing, servicing); this month only up to today
   const expenses = [];
-  const logService = (car, type, date, cost, note, monthsAgo) => {
-    const id = uid("sv");
-    car.serviceLog.push({ id, date, type, km: Math.max(0, car.km - monthsAgo * 2500 - Math.floor(rnd() * 800)), cost, note });
-    expenses.push({ id:uid("ex"), carId:car.id, date, category: SERVICE_CAT[type] || "Entretien", amount:cost, note:`${type} · ${note}`, serviceId:id });
+  const logService = (car, type, date, cost, note) => {
+    const id = "sv" + expenses.length;
+    car.serviceLog.push({ id, date, type, km: Math.max(0, car.km - Math.round((t0 - new Date(date + "T12:00")) / DAY) * 60), cost, note });
+    expenses.push({ id:"ex" + expenses.length, carId:car.id, date, category: SERVICE_CAT[type] || "Entretien", amount:cost, note:`${type} · ${note}`, serviceId:id });
   };
-  cars.forEach(car => {   // last insurance renewal, one year before the current expiry
-    const d = addDays(new Date(car.insuranceUntil), -365);
-    if (d > addDays(t0, -150) && d <= t0) logService(car, "Assurance", isoDate(d), 4200 + Math.floor(rnd()*6)*200, "Renouvellement annuel", Math.round((t0 - d) / (30 * DAY)));
-  });
-  for (let m = 5; m >= 0; m--){
-    const base = new Date(t0.getFullYear(), t0.getMonth() - m, 1);
-    cars.forEach(car => {
-      const d = (k) => isoDate(new Date(base.getFullYear(), base.getMonth(), m === 0 ? 1 + (k % Math.max(1, t0.getDate())) : Math.min(k, 28)));   // this month: only up to today
-      expenses.push({ id:uid("ex"), carId:car.id, date:d(3 + Math.floor(rnd()*20)), category:"Lavage", amount: 60 + Math.floor(rnd()*4)*20, note:"" });
-      if (rnd() < .35) { const type = pick(["Vidange","Vidange","Pneus","Freins"]); logService(car, type, d(5 + Math.floor(rnd()*20)), 450 + Math.floor(rnd()*10)*80, type === "Vidange" ? "Vidange + filtres" : type === "Pneus" ? "2 pneus avant" : "Plaquettes avant", m); }
-      if (rnd() < .12) logService(car, "Réparation", d(5 + Math.floor(rnd()*20)), 800 + Math.floor(rnd()*12)*150, pick(["Rétroviseur","Carrosserie","Batterie","Climatisation"]), m);
+  [1, 0].forEach(m => {
+    const first = new Date(t0.getFullYear(), t0.getMonth() - m, 1), lastDay = m ? new Date(t0.getFullYear(), t0.getMonth(), 0).getDate() : t0.getDate();
+    const day = k => isoDate(new Date(first.getFullYear(), first.getMonth(), 1 + (k % lastDay)));
+    expenses.push({ id:"ex" + expenses.length, carId:null, date:isoDate(first), category:"Loyer agence", amount:6000, note:"" });
+    cars.forEach((car, i) => {
+      expenses.push({ id:"ex" + expenses.length, carId:car.id, date:day(3 + i * 2), category:"Lavage", amount:60 + (i % 3) * 20, note:"" });
+      if ((i + m) % 4 === 0) logService(car, "Vidange", day(6 + i), 450 + i * 40, "Vidange + filtres");
     });
-    expenses.push({ id:uid("ex"), carId:null, date:isoDate(new Date(base.getFullYear(), base.getMonth(), 1)), category:"Loyer agence", amount:6000, note:"" });
-  }
-  logService(C("golf"), "Vidange", isoDate(addDays(t0,-1)), 1350, "Vidange + plaquettes (immobilisée)", 0);
+  });
+  logService(C("p208"), "Freins", isoDate(addDays(t0, -1)), 1350, "Plaquettes avant (au garage)");
   cars.forEach(car => car.serviceLog.sort((a, b) => b.date.localeCompare(a.date)));
 
-  return { v:DATA_VERSION, agency:{ name:"Super Fast Car", phone:"+212 6 61 46 42 22", deposit:3000 }, cars, clients, bookings, expenses, createdAt: iso(new Date()) };
+  return { v:DATA_VERSION, demo:true, day:isoDate(t0), agency:{ name:"Super Fast Car", phone:"06 61 46 42 22", deposit:3000 }, cars, clients, bookings, expenses, createdAt:iso(now) };
+}
+
+/* each new day, every demo date moves forward by the days that passed, so "today" keeps its departures,
+   returns and late rentals. Changes made in the demo are kept and move with it. */
+const DATE_RX = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+function shiftDate(v, n){
+  if (v.length === 10) return isoDate(addDays(new Date(v + "T00:00"), n));
+  if (v.length === 16) return iso(addDays(new Date(v), n));
+  return new Date(+new Date(v) + n * DAY).toISOString();
+}
+function refreshDemoDates(){
+  const today = isoDate(new Date());
+  if (!DEMO || !db.demo || !db.day || db.day === today) return;
+  const n = Math.round((new Date(today + "T12:00") - new Date(db.day + "T12:00")) / DAY);
+  const walk = o => { for (const k in o){ const v = o[k];
+    if (k === "videos" || k === "agency") continue;          // videos keep the expiry date their server set
+    if (typeof v === "string" && DATE_RX.test(v)) o[k] = shiftDate(v, n);
+    else if (v && typeof v === "object") walk(v); } };
+  walk(db);
+  const years = new Date(today).getFullYear() - new Date(db.day).getFullYear();
+  if (years) db.cars.forEach(c => { c.vignetteYear += years; });
+  db.day = today; save();
+}
+function carPhoto(c){
+  if (c.photo) return c.photo;
+  const col = c.color || "#8b949e";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26232b"/><stop offset="1" stop-color="#0f0e12"/></linearGradient></defs>
+    <rect width="640" height="340" fill="url(#g)"/><ellipse cx="320" cy="262" rx="250" ry="16" fill="#000" opacity=".55"/>
+    <path d="M92 236c-6-28 4-52 30-60l70-14 62-46c16-12 34-18 56-18h96c26 0 46 8 64 24l44 40 50 10c22 4 36 22 36 44v20c0 8-6 14-14 14H106c-8 0-12-6-14-14z" fill="${col}"/>
+    <path d="M262 124c12-9 26-14 44-14h40v56H214zM362 110h34c18 0 32 6 46 18l36 38H362z" fill="#1b2430" opacity=".9"/>
+    <circle cx="190" cy="246" r="36" fill="#141416"/><circle cx="190" cy="246" r="17" fill="#8e8e96"/><circle cx="458" cy="246" r="36" fill="#141416"/><circle cx="458" cy="246" r="17" fill="#8e8e96"/></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function resetDemo(){
+  db = seed(); photoClear();
+  Object.assign(ui, { bkSearch:"", bkCar:"", bkPeriod:"", bkDay:"", bkMonth:"", bkFrom:"", bkTo:"", bkSource:"", bkFilter:"active", planStart: addDays(startOfDay(new Date()), -2) });
+  if ($("#drawer").classList.contains("on")) closeDrawer();
+  refresh(); toast(`Démo réinitialisée · données du ${fmtDY(new Date())}`);
 }
 
 let db;
 function load(){
   try { db = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){ db = null; }
   if (!db || db.v !== DATA_VERSION) { db = seed(); save(); photoClear(); }
-  const now = Date.now();   // older demo data had future booking dates
-  db.bookings.forEach(b => { if (new Date(b.createdAt) > now) b.createdAt = iso(new Date(now - (new Date(b.start) - now) / 4 - 36e5)); });
+  refreshDemoDates();
   db.cars.forEach(c => { if (c.damages) return; const last = db.bookings.filter(b => b.carId === c.id && b.handover?.in).sort((a, b) => new Date(b.handover.in.at) - new Date(a.handover.in.at))[0];
     c.damages = (last?.handover.in.damages || []).map(({ isNew, ...d }) => d); });
   pullInbox();
@@ -855,8 +903,9 @@ function pullInbox(){
   try { inbox = JSON.parse(localStorage.getItem(INBOX_KEY) || "[]"); } catch(e){}
   if (!inbox.length) return;
   inbox.forEach(r => {
-    const car = carById(r.carId); if (!car) return;
-    let cl = db.clients.find(c => c.phone.replace(/\D/g,"") === String(r.phone).replace(/\D/g,""));
+    // the public site's fleet has two cars the demo fleet doesn't: use the closest one
+    const car = carById(r.carId) || carById({ c3:"p208", golf:"octavia" }[r.carId]); if (!car) return;
+    let cl = db.clients.find(c => waNum(c.phone) === waNum(r.phone));
     if (!cl){ cl = { id:uid("cl"), name:r.name, phone:"+" + String(r.phone).replace(/\D/g,""), city:"", cin:"", passport:"", licence:"", blacklisted:false, notes:"" }; db.clients.push(cl); }
     const start = new Date(r.from + "T10:00"), end = new Date(r.to + "T10:00");
     const days = daysBetween(start, end);
@@ -1172,13 +1221,16 @@ function loadJsPDF(){
     document.head.appendChild(sc);
   });
 }
-const waLink = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g,"")}?text=${encodeURIComponent(text)}`;
+// "06 12 34 56 78" (Moroccan local) → 212612345678; numbers already with a country code are kept
+const waNum = phone => { const d = String(phone || "").replace(/\D/g, ""); return /^0[5-7]\d{8}$/.test(d) ? "212" + d.slice(1) : d.replace(/^00/, ""); };
+const waLink = (phone, text) => `https://wa.me/${waNum(phone)}?text=${encodeURIComponent(text)}`;
 const daysTo = d => Math.ceil((startOfDay(d) - startOfDay(new Date())) / DAY);
 
 function alerts(){
   const out = [];
   const now = new Date();
   db.bookings.filter(isLate).forEach(b => out.push({ lvl:"crit", ic:"clock", t:`Retour en retard — ${carName(carById(b.carId))}`, s:`${clientById(b.clientId)?.name} · prévu le ${fmtDT(b.end)} · ${lateDays(b)} j de retard (${dh(lateFee(b))})`, bk:b.id }));
+  db.bookings.filter(b => b.status === "ongoing" && b.deposit > 0 && (b.depositStatus || "none") === "none").forEach(b => out.push({ lvl:"crit", ic:"cash", t:`Caution non reçue — ${dh(b.deposit)}`, s:`${clientById(b.clientId)?.name} · ${carName(carById(b.carId))} est sortie sans caution`, bk:b.id }));
   db.bookings.filter(b => b.status === "completed" && b.depositStatus === "held").forEach(b => out.push({ lvl:"warn", ic:"cash", t:`Caution à rendre — ${dh(b.deposit)}`, s:`${clientById(b.clientId)?.name} · ${carName(carById(b.carId))}`, bk:b.id }));
   db.cars.forEach(c => {
     const ins = daysTo(c.insuranceUntil), insp = daysTo(c.inspectionUntil);
@@ -1310,6 +1362,10 @@ function vHome(){
   const al = alerts(), crit = al.filter(a => a.lvl === "crit").length;
   const late = db.bookings.filter(isLate), lateTotal = late.reduce((s, b) => s + lateFee(b), 0);
   const [m0, m1] = monthRange(monthKey(now));
+  // this week (Monday → Sunday): bookings that run in it, and how full the fleet is
+  const w0 = addDays(startOfDay(now), -((now.getDay() + 6) % 7)), w1 = addDays(w0, 7);
+  const weekBk = db.bookings.filter(b => b.status !== "cancelled" && overlap(b.start, b.end, w0, w1));
+  const weekNew = weekBk.filter(b => new Date(b.start) >= w0).length, occ = occupancy(w0, w1);
 
   $("#view").innerHTML = `
   ${late.length ? `<button class="banner-late" data-bkf="late">${IC.clock}<span>${late.length} retour(s) en retard · ${dh(lateTotal)} de jours en plus à facturer</span>${CHEV}</button>` : ""}
@@ -1320,6 +1376,8 @@ function vHome(){
     <button class="tile ${crit ? "bad" : ""}" id="allAlerts"><span class="l"><i class="dot" style="background:${crit ? "#ff6b70" : "var(--faint)"}"></i>Alertes</span><span class="n">${al.length}</span><span class="h">${crit ? `${crit} urgente(s)` : al.length ? "À surveiller" : "Tout est en ordre"}</span>${CHEV}</button>
   </section>
   <section class="tiles money">
+    <button class="tile sm" data-go="planning"><span class="l">Réservations cette semaine</span><span class="n">${weekBk.length}</span><span class="h">${weekNew} départ(s) du ${fmtD(w0)} au ${fmtD(addDays(w1, -1))}</span>${CHEV}</button>
+    <button class="tile sm" data-go="planning"><span class="l">Taux d'occupation</span><span class="n">${occ} %</span><span class="h">Jours loués cette semaine, sur ${db.cars.length} voitures</span>${CHEV}</button>
     <button class="tile sm" data-go="finance"><span class="l">Encaissé ce mois</span><span class="n">${dh(cashIn(m0, m1))}</span><span class="h">Paiements reçus moins remboursements</span>${CHEV}</button>
     <button class="tile sm ${outstanding() ? "hot" : ""}" data-bkf="unpaid"><span class="l">Reste à encaisser</span><span class="n">${dh(outstanding())}</span><span class="h">Locations en cours ou terminées</span>${CHEV}</button>
     <button class="tile sm" data-bkf="deposit"><span class="l">Cautions en dépôt</span><span class="n">${dh(depositsHeld())}</span><span class="h">À rendre au retour, pas un revenu</span>${CHEV}</button>
@@ -1420,7 +1478,7 @@ function vPlanning(){
         const l = Math.max(0, pct(s)), r = Math.min(1, pct(e));
         return `<div class="bk ${cls}" ${attrs} style="left:calc(var(--carw) + (100% - var(--carw)) * ${l.toFixed(4)} + 2px);width:calc((100% - var(--carw)) * ${(r-l).toFixed(4)} - 4px)">${html}</div>`;
       };
-      return `<div class="plan-row"><div class="plan-car" data-car="${c.id}" style="cursor:pointer"><img src="${esc(c.photo)}" alt="" loading="lazy"><div><b>${esc(c.model)}</b><span class="num">${esc(c.plate)}</span></div></div>
+      return `<div class="plan-row"><div class="plan-car" data-car="${c.id}" style="cursor:pointer"><img src="${carPhoto(c)}" alt="" loading="lazy"><div><b>${esc(c.model)}</b><span class="num">${esc(c.plate)}</span></div></div>
         ${dayCells.map(d => `<div class="plan-cell ${isWe(d)?"we":""} ${ui.planPick && isoDate(d) === ui.planPick ? "picked" : ""}" data-new="${c.id}|${isoDate(d)}" title="Réserver ${esc(carName(c))} le ${fmtD(d)}"></div>`).join("")}
         ${bks.map(b => { const cl = clientById(b.clientId); const cls = isLate(b) ? "late" : b.status;
           return bar(b.start, isLate(b) ? new Date() : b.end, cls, `<b>${esc(cl?.name || "")}</b><span>${fmtT(b.start)} → ${fmtD(b.end)} ${fmtT(b.end)}</span>`, `data-bk="${b.id}" title="${esc(cl?.name)} · ${BK_ST[b.status][0]}"`); }).join("")}
@@ -1577,7 +1635,7 @@ function vFleet(){
       extra = `<div class="facts-row">${carFacts(c)}</div>`;
     }
     return `<article class="ccar ${cls}" role="button" tabindex="0" data-car="${c.id}">
-      <div class="ph"><img src="${esc(c.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${A ? "" : stCar(s)}</div>
+      <div class="ph"><img src="${carPhoto(c)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${A ? "" : stCar(s)}</div>
       <div class="bd"><div class="t"><h3>${esc(carName(c))}</h3><span class="pr">${c.price} DH<small> / j</small></span></div>${line}${extra}</div></article>`;
   }).join("") || `<div class="empty-box">Aucune voiture dans ce filtre.</div>`}</div>`;
 
@@ -1627,7 +1685,7 @@ function carDetail(id){
   const lvl = n => n <= 10 ? "crit" : n <= 30 ? "warn" : "";
   const kmLeft = c.nextServiceKm - c.km;
   openDrawer(esc(carName(c)), `
-    <img src="${esc(c.photo)}" alt="" style="width:100%;aspect-ratio:16/8;max-height:300px;object-fit:cover;border-radius:14px;background:#0d0d10" onerror="this.remove()">
+    <img src="${carPhoto(c)}" alt="" style="width:100%;aspect-ratio:16/8;max-height:300px;object-fit:cover;border-radius:14px;background:#0d0d10" onerror="this.remove()">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${stCar(s)}<span class="num muted">${esc(c.plate)} · ${c.price} DH / jour</span></div>
     ${s === "rented" ? item({ attrs:`data-bk="${on.id}"`, lead:`<span class="avatar">${initials(clientById(on.clientId)?.name)}</span>`, title:`Chez ${esc(clientById(on.clientId)?.name)}`, sub:`Retour ${fmtDT(on.end)}`, right: isLate(on) ? `<span class="st st-late">En retard</span>` : "" })
       : s === "maint" ? `<div class="box"><b style="color:var(--ivory)">${esc(mt.reason)}</b><div class="muted">Jusqu'au ${fmtDY(mt.to)}</div></div>` : ""}
@@ -1818,7 +1876,7 @@ function vSettings(){
   </section>`;
   $("#agForm").onsubmit = e => { e.preventDefault(); db.agency = { name: $("#agN").value.trim() || "Super Fast Car", phone: $("#agP").value.trim(), deposit: +$("#agD").value || 0 }; refresh(); toast("Paramètres enregistrés"); };
   $("#exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], {type:"application/json"})); a.download = `super-fast-car-${isoDate(new Date())}.json`; a.click(); URL.revokeObjectURL(a.href); };
-  $("#reset").onclick = () => { if (!confirm("Remettre toutes les données d'exemple ? Vos modifications seront perdues.")) return; db = seed(); photoClear(); refresh(); toast("Démo réinitialisée"); };
+  $("#reset").onclick = () => { if (confirm("Remettre toutes les données d'exemple ? Vos modifications seront perdues.")) resetDemo(); };
 }
 
 /* ============================================================
@@ -2649,7 +2707,7 @@ function globalSearch(){
     const clients = db.clients.filter(c => has(`${c.name} ${c.phone} ${c.cin} ${c.passport} ${c.city}`, q));
     const bks = db.bookings.filter(b => { const c = carById(b.carId), cl = clientById(b.clientId); return has(`${cl?.name} ${cl?.phone} ${cl?.cin} ${carName(c)} ${c?.plate} ${contractRef(b)}`, q); })
       .sort((a, b) => new Date(b.start) - new Date(a.start)).slice(0, 15);
-    box.innerHTML = (cars.length ? `<div class="gs-group"><h4>Voitures · ${cars.length}</h4><div class="items">${cars.map(c => item({ attrs:`data-car="${c.id}"`, lead:`<img class="thumb" src="${esc(c.photo)}" alt="">`, title: esc(carName(c)), sub:`${esc(c.plate)} · ${c.price} DH / j`, right: stCar(carStatus(c)) })).join("")}</div></div>` : "")
+    box.innerHTML = (cars.length ? `<div class="gs-group"><h4>Voitures · ${cars.length}</h4><div class="items">${cars.map(c => item({ attrs:`data-car="${c.id}"`, lead:`<img class="thumb" src="${carPhoto(c)}" alt="">`, title: esc(carName(c)), sub:`${esc(c.plate)} · ${c.price} DH / j`, right: stCar(carStatus(c)) })).join("")}</div></div>` : "")
       + (clients.length ? `<div class="gs-group"><h4>Clients · ${clients.length}</h4><div class="items">${clients.slice(0, 10).map(c => item({ attrs:`data-client="${c.id}"`, lead:`<span class="avatar">${initials(c.name)}</span>`, title: esc(c.name), sub:`${esc(c.phone)}${c.cin ? ` · CIN ${esc(c.cin)}` : ""}` })).join("")}</div></div>` : "")
       + (bks.length ? `<div class="gs-group"><h4>Réservations · ${bks.length}${bks.length === 15 ? "+" : ""}</h4><div class="items">${bks.map(bookingItem).join("")}</div></div>` : "")
       || `<div class="empty-box">Aucun résultat pour « ${esc(q)} ».</div>`;
@@ -2660,6 +2718,7 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !
 addEventListener("storage", e => { if (e.key === INBOX_KEY && e.newValue) { pullInbox(); shell(); render(); } if (e.key === SIGNED_KEY && e.newValue) pullSigned(); });
 
 load();
+if (DEMO){ const r = $("#demoReset"); r.classList.remove("hidden"); r.onclick = resetDemo; }
 { const h = location.hash.slice(1); if (VIEWS.some(v => v.id === h)) view = h; }
 shell(); render();
 </script>
