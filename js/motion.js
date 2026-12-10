@@ -1,7 +1,5 @@
 /*
  * SUPER FAST CAR — animations du site public (GSAP + ScrollTrigger + Lenis, dans js/vendor/)
- *  1. Ouverture (1re visite de la session) : les 7 voitures arrivent en ligne, les autres s'écartent,
- *     la photo du héros grandit et se pose exactement à sa place. Un clic, une touche ou la molette passent.
  *  2. Héros : titre ligne par ligne, chiffres qui comptent, léger zoom de la photo, parallaxe au défilement.
  *  3. Défilement fluide sur ordinateur (Lenis) et barre de progression rouge en haut.
  *  4. Titres de section : les mots montent un à un. Sections et cartes : apparitions en cascade.
@@ -11,10 +9,10 @@
 (function () {
   'use strict';
   var html = document.documentElement;
-  function endIntro() { html.classList.remove('is-intro'); var b = document.getElementById('intro'); if (b) b.remove(); }
   var gsap = window.gsap, ScrollTrigger = window.ScrollTrigger;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!gsap || !ScrollTrigger || reduce) { clearTimeout(window.__introSafety); html.classList.remove('gs-pre'); endIntro(); return; }
+  clearTimeout(window.__gsSafety);
+  if (!gsap || !ScrollTrigger || reduce) { html.classList.remove('gs-pre'); return; }
   gsap.registerPlugin(ScrollTrigger);
   html.classList.add('gs');
 
@@ -62,9 +60,9 @@
     node.textContent = m[1] + '0' + m[3];
     gsap.to(o, { v: to, duration: 1.4, delay: delay || 0, ease: 'power2.out', onUpdate: function () { node.textContent = m[1] + Math.round(o.v) + m[3]; } });
   }
-  function playHero(fromIntro) {
+  function playHero() {
     var tl = gsap.timeline();
-    if (heroCar && wide && !fromIntro) tl.fromTo(heroCar, { scale: 1.08 }, { scale: 1, duration: 2.4, ease: 'power2.out' }, 0);
+    if (heroCar && wide) tl.fromTo(heroCar, { scale: 1.08 }, { scale: 1, duration: 2.4, ease: 'power2.out' }, 0);
     tl.to('.hero-kicker', { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 0.05)
       .to(heroLines, { opacity: 1, yPercent: 0, rotate: 0, duration: 1, ease: 'power4.out', stagger: 0.12 }, 0.15)
       .to('.hero .lead', { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }, 0.45)
@@ -74,65 +72,6 @@
     if (desktop && hero) {
       if (heroCar) gsap.to(heroCar, { yPercent: 14, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
       gsap.to('.hero-copy', { y: -70, opacity: 0.15, ease: 'none', scrollTrigger: { trigger: hero, start: '30% top', end: 'bottom top', scrub: true } });
-    }
-  }
-
-  /* ---------- 1. ouverture ---------- */
-  function intro(done) {
-    var box = document.getElementById('intro');
-    if (!html.classList.contains('is-intro') || !box || !hero || !heroCar) { endIntro(); done(); return; }
-    clearTimeout(window.__introSafety);
-    try { sessionStorage.setItem('sfc-intro', '1'); } catch (e) {}
-    if (lenis) lenis.stop();
-    window.scrollTo(0, 0);
-    var cs = getComputedStyle(heroCar);
-    var heroBg = cs.backgroundImage, heroPos = cs.backgroundPosition;
-    var cars = $$('#fleetGrid .car').map(function (c) { var i = $('.car-stage img', c); return i && (i.currentSrc || i.src); }).filter(Boolean);
-    if (!cars.length) cars = ['sandero', 'logan', 'clio', 'c3', 'accent', 'golf', 'tucson'].map(function (n) { return 'images/cars/' + n + '.webp'; });
-    var N = 7, mid = 3, vw = innerWidth, vh = innerHeight;
-    var cw = Math.min(vw * (wide ? 0.13 : 0.3), 190), ch = cw * 0.66, gap = cw * 0.12;
-    var stage = $('.intro__stage', box), logo = $('.intro__logo', box), line = $('.intro__line', box), brand = $('.intro__brand', box);
-    var cards = [];
-    for (var i = 0; i < N; i++) {
-      var d = document.createElement('div'); d.className = 'intro__card';
-      d.style.width = cw + 'px'; d.style.height = ch + 'px';
-      if (i === mid) { d.style.backgroundImage = heroBg; d.style.backgroundPosition = heroPos; d.classList.add('is-hero'); }
-      else d.style.backgroundImage = 'url("' + cars[(i > mid ? i - 1 : i) % cars.length] + '")';
-      stage.appendChild(d); cards.push(d);
-    }
-    var rowY = vh * 0.5 + (wide ? ch * 0.1 : ch * 0.4);
-    cards.forEach(function (c, i) {
-      var x = vw / 2 + (i - mid) * (cw + gap) - cw / 2;
-      gsap.set(c, { x: x + vw * 0.6, y: rowY - ch / 2, opacity: 0, skewX: -12 });
-      c._x = x;
-    });
-    brand.style.top = (rowY - ch / 2 - Math.max(24, ch * 0.25)) + 'px';
-    brand.style.transform = 'translate(-50%, -100%)';
-    var target = heroCar.getBoundingClientRect();
-    gsap.set(cards[mid], { backgroundPosition: '70% 50%' });
-    var tl = gsap.timeline({ onComplete: finish });
-    tl.fromTo(logo, { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.out' }, 0)
-      .fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, 0.15)
-      .to(cards, { x: function (i) { return cards[i]._x; }, opacity: 1, skewX: 0, duration: 0.9, ease: 'power4.out', stagger: 0.06 }, 0.25)
-      .to([logo, line], { opacity: 0, y: '-=20', duration: 0.4, ease: 'power2.in' }, 1.45)
-      .to(cards.filter(function (c, i) { return i !== mid; }), {
-        x: function (i, el) { var k = cards.indexOf(el); return k < mid ? el._x - vw * 0.7 : el._x + vw * 0.7; },
-        opacity: 0, duration: 0.7, ease: 'power3.in'
-      }, 1.45)
-      .to(cards[mid], { x: target.left, y: target.top, width: target.width, height: target.height, backgroundPosition: heroPos, borderRadius: 0, borderColor: 'rgba(0,0,0,0)', duration: 0.95, ease: 'power3.inOut' }, 1.6)
-      .to($('.intro__bg', box), { opacity: 0, duration: 0.5, ease: 'power1.out' }, 2.2)
-      .add(function () { done(true); }, 2.15);
-    var skipped = false;
-    function skip() { if (skipped) return; skipped = true; tl.progress(1); }
-    box.addEventListener('click', skip);
-    addEventListener('keydown', skip, { once: true });
-    addEventListener('wheel', skip, { once: true, passive: true });
-    addEventListener('touchmove', skip, { once: true, passive: true });
-    function finish() {
-      endIntro();
-      if (lenis) lenis.start();
-      removeEventListener('keydown', skip); removeEventListener('wheel', skip); removeEventListener('touchmove', skip);
-      ScrollTrigger.refresh();
     }
   }
 
@@ -246,7 +185,7 @@
   });
 
   /* ---------- départ ---------- */
-  intro(playHero);
+  playHero();
   addEventListener('load', function () { ScrollTrigger.refresh(); setTimeout(revealVisible, 300); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ScrollTrigger.refresh(); });
   window.SFCMotion = { lenis: lenis };

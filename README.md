@@ -84,7 +84,6 @@ When the client signs, the page sends the signature to Supabase (project `super-
 
 `js/motion.js`, with GSAP 3.15.0, ScrollTrigger and Lenis 1.3.27 in `js/vendor/` (same set as the Torrais site):
 
-- **Opening screen**, once per visit: the 7 cars arrive in a row, the others slide away, and the hero photo grows into its exact place. A click, a key or the wheel skips it. It is not shown when the page is opened on a `#link`.
 - **Hero:** lines of the title rise one by one, the numbers count up, the photo settles with a slight zoom, and a parallax plays while scrolling (computer).
 - **Smooth scrolling** on computers (Lenis), and a thin red progress bar at the top.
 - **Section titles** rise word by word; sections, conditions and car cards appear in cascade (cards: computer only, to keep phones light). The condition numbers count up.
