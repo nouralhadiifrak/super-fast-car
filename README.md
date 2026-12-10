@@ -33,20 +33,20 @@ It has no server: data is example data stored in the visitor's browser (`localSt
 - **Validation:** after "Valider le départ" or "Valider le retour", a large check mark covers the screen for a moment.
 - **Names:** the contract signed online before the rental is the **contrat de réservation**; the PDF made from the dashboard is the **contrat de location**. Both use the same reference number.
 
-Photos, documents and signatures are stored in the browser's IndexedDB, the rest in `localStorage` (demo data version 4).
+Photos, documents and signatures are stored in the browser's IndexedDB, the rest in `localStorage` (demo data version 5).
 
 ### Demo data (always fresh)
 
 `seed()` in `dashboard/index.html` builds the demo from **today's date**; no date is written by hand.
 
-- **Fleet:** 10 cars (Kia Picanto → Hyundai Tucson, 250–600 DH/day), with Moroccan plates (12345-A-6). Cars without a photo get a drawn picture in their colour.
+- **Fleet:** the 7 cars of the public site, with their real photos and prices (Dacia Sandero 199 DH/day → VW Golf 8 and Hyundai Tucson 499 DH/day), with Moroccan plates (12345-A-6).
 - **Clients:** 19 clients with fake 06/07 numbers, CIN and licence numbers. One client is blacklisted.
 - **20 bookings:**
   - returned and paid in the last 30 days, plus one cancelled;
   - 3 with the client now: one **late since yesterday**, one returning **today**, one that left **without its deposit**;
   - 2 departures today;
   - the rest in the next 30 days (confirmed with an advance, 2 pending), some contracts signed online.
-- **Cars:** the Peugeot 208 is in maintenance; oil changes are due on the Duster, Sandero and Accent. One insurance and one technical inspection are due soon.
+- **Cars:** the Golf 8 is in maintenance; oil changes are due on the Tucson, Sandero and Accent. One insurance and one technical inspection are due soon.
 - **Expenses:** this month and last month.
 - **Day shift:** the data is saved with the day it was made (`db.day`). On a later day, `refreshDemoDates()` moves every date forward by the days that passed, so "today" always has the same departures, returns and late rental. Changes made in the demo are kept.
 - **Reset:** "Réinitialiser la démo" (top bar, demo mode only: `DEMO = true`) rebuilds everything from today in one click.
