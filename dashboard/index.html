@@ -471,6 +471,37 @@ body{font-size:15px}
 .plan-cell.picked{background:rgba(225,38,45,.07)}
 mark{background:rgba(225,38,45,.35);color:inherit;border-radius:3px;padding:0 1px}
 
+/* booking form: free cars list + availability calendar */
+.av-btn{width:100%;justify-content:center}
+.av-list{display:grid;gap:8px;margin-top:10px}
+.av-list .av-h{font-size:.82rem;color:var(--muted)}
+.av-car{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);text-align:left;cursor:pointer;font:inherit;width:100%}
+.av-car:hover,.av-car.sel{border-color:var(--st-available)}
+.av-car img{width:72px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.av-car .av-n{flex:1;min-width:0}.av-car b{display:block;color:var(--ivory)}.av-car small{color:var(--muted)}
+.av-car .av-p{text-align:right;font-family:var(--ff-num);font-weight:700;white-space:nowrap}
+.av-car.busy{opacity:.45;cursor:default}.av-car.busy:hover{border-color:var(--line)}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-hd b{color:var(--ivory);text-transform:capitalize}
+.cal-hd button{width:32px;height:32px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);cursor:pointer;font-size:1rem}
+.cal-hd button:disabled{opacity:.3;cursor:default}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-g .dw{font-size:.7rem;color:var(--faint);text-align:center;padding:2px 0;text-transform:uppercase}
+.cal-g button{height:36px;border:0;border-radius:9px;background:var(--panel-2);color:var(--text);font:600 .85rem var(--ff-num);cursor:pointer;position:relative}
+.cal-g button:hover:not(:disabled){outline:1px solid var(--line-2)}
+.cal-g button.past{opacity:.35}
+.cal-g button.busy{background:#3a3940;color:#77767d;text-decoration:line-through;cursor:not-allowed}
+.cal-g button.half{background:linear-gradient(135deg,var(--panel-2) 50%,#3a3940 50%)}
+.cal-g button.half.endday{background:linear-gradient(135deg,#3a3940 50%,var(--panel-2) 50%)}
+.cal-g button.in{background:rgba(225,38,45,.28);color:#fff}
+.cal-g button.edge{background:var(--accent);color:#fff}
+.cal-g button.in.busy,.cal-g button.edge.busy{background:repeating-linear-gradient(45deg,#5a1d21 0 5px,#3a3940 5px 10px);color:#ffb3b6}
+.cal-g button.mt::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--st-maint)}
+.cal-g button.today{box-shadow:inset 0 0 0 1px var(--ivory)}
+.cal-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:.75rem;color:var(--muted)}
+.cal-leg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.cal-hint{font-size:.78rem;color:var(--muted);margin-top:6px}
 .top-alert{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:14px;font-weight:600;font-size:.92rem}
 .top-alert svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;flex:none;margin-top:1px}
 .top-alert.bad{background:rgba(225,38,45,.12);border:1px solid rgba(225,38,45,.55);color:#ffd0d2}
@@ -1954,6 +1985,8 @@ function bookingForm(id, preset = {}){
       <div class="f full keep"><label for="fCar">Voiture</label><select class="input" id="fCar">${db.cars.map(c => `<option value="${c.id}" ${c.id===carId?"selected":""}>${esc(carName(c))} · ${esc(c.plate)} — ${c.price} DH/j</option>`).join("")}</select></div>
       <div class="f keep"><label for="fS">Départ</label><input class="input num" id="fS" type="datetime-local" value="${s0}"></div>
       <div class="f keep"><label for="fE">Retour</label><input class="input num" id="fE" type="datetime-local" value="${e0}"></div>
+      <div class="f full keep"><button type="button" class="btn btn-ghost av-btn" id="fAvBtn">${IC.car || ""}Voir les voitures disponibles sur ces dates</button><div class="av-list hidden" id="fAvList"></div></div>
+      <div class="f full keep"><label>Disponibilité de la voiture</label><div class="cal" id="fCal"></div><div class="cal-hint">Touchez un jour libre pour le départ, puis un autre pour le retour. Les jours gris sont déjà réservés.</div></div>
       <div class="f full"><label for="fCl">Client</label><select class="input" id="fCl"><option value="__new">+ Nouveau client</option>${[...db.clients].sort((a,c)=>a.name.localeCompare(c.name)).map(c => `<option value="${c.id}" ${b && b.clientId===c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.phone)}${c.blacklisted?" · LISTE NOIRE":""}</option>`).join("")}</select></div>
       <div class="f newcl"><label for="fN">Nom complet</label><input class="input" id="fN" placeholder="ex. Yassine El Amrani"></div>
       <div class="f newcl"><label for="fP">Téléphone</label><input class="input num" id="fP" placeholder="+212 6…"></div>
@@ -1990,10 +2023,86 @@ function bookingForm(id, preset = {}){
     $("#fSave").disabled = taken;
     $("#fSum").innerHTML = `<h4>Résumé</h4><div class="money"><div><small>Durée</small><b>${n} j</b></div><div><small>Total</small><b>${dh(total)}</b></div><div class="${total - paidNow > 0 ? "due":""}"><small>Reste</small><b>${dh(Math.max(0, total - paidNow))}</b></div></div>`;
   };
-  $("#fCar").onchange = () => { $("#fPr").value = carById($("#fCar").value).price; sync(); };
-  $("#fS").onchange = () => { if (new Date($("#fE").value) <= new Date($("#fS").value)) $("#fE").value = iso(addDays(new Date($("#fS").value), 1)); sync(); };
+  // --- availability calendar of the selected car: booked days in grey ---
+  const dKey = d => isoDate(d), hhmm = v => (v || "").slice(11, 16) || "10:00";
+  let calMonth = startOfDay(new Date(s0)); calMonth.setDate(1);
+  let pickStep = 0;                                       // 0: next click = départ, 1: next click = retour
+  const dayState = (carId, d) => {
+    const d0 = startOfDay(d), d1 = addDays(d0, 1);
+    const bks = db.bookings.filter(x => x.carId === carId && x.id !== id && ["pending","confirmed","ongoing"].includes(x.status) && overlap(d0, d1, x.start, x.end));
+    let full = false, startsHere = false, endsHere = false;
+    bks.forEach(x => { const a = new Date(x.start), z = new Date(x.end);
+      if (a <= d0 && z >= d1) full = true; else { if (a > d0) startsHere = true; if (z < d1) endsHere = true; } });
+    if (startsHere && endsHere) full = true;
+    const mt = carById(carId).maintenance.some(m => overlap(d0, d1, m.from, addDays(m.to, 1)));
+    return { full, half: !full && (startsHere || endsHere), endDay: !full && endsHere && !startsHere, mt, who: bks.map(x => clientById(x.clientId)?.name).filter(Boolean).join(", ") };
+  };
+  const drawCal = () => {
+    const carId = $("#fCar").value, today = startOfDay(new Date());
+    const s = $("#fS").value ? startOfDay(new Date($("#fS").value)) : null, e = $("#fE").value ? startOfDay(new Date($("#fE").value)) : null;
+    const first = new Date(calMonth), lead = (first.getDay() + 6) % 7, nDays = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const minMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    let cells = "";
+    for (let i = 0; i < lead; i++) cells += "<span></span>";
+    for (let i = 1; i <= nDays; i++){
+      const d = new Date(first.getFullYear(), first.getMonth(), i), st = dayState(carId, d);
+      const inR = s && e && d >= s && d <= e, edge = (s && +d === +s) || (e && +d === +e);
+      const cls = [d < today && "past", st.full && "busy", st.half && "half", st.endDay && "endday", inR && "in", edge && "edge", st.mt && "mt", +d === +today && "today"].filter(Boolean).join(" ");
+      const title = st.full ? `Réservée${st.who ? " · " + st.who : ""}` : st.half ? `En partie réservée${st.who ? " · " + st.who : ""}` : st.mt ? "Maintenance prévue" : "Libre";
+      cells += `<button type="button" data-d="${dKey(d)}" class="${cls}" ${st.full || d < today ? "disabled" : ""} title="${esc(title)}" aria-label="${fmtD(d)} · ${esc(title)}">${i}</button>`;
+    }
+    $("#fCal").innerHTML = `<div class="cal-hd"><button type="button" id="calPrev" aria-label="Mois précédent" ${calMonth <= minMonth ? "disabled" : ""}>‹</button><b>${calMonth.toLocaleDateString("fr-FR", { month:"long", year:"numeric" })}</b><button type="button" id="calNext" aria-label="Mois suivant">›</button></div>
+      <div class="cal-g">${["Lu","Ma","Me","Je","Ve","Sa","Di"].map(x => `<span class="dw">${x}</span>`).join("")}${cells}</div>
+      <div class="cal-leg"><span><i style="background:#3a3940"></i>Réservée</span><span><i style="background:linear-gradient(135deg,var(--panel-2) 50%,#3a3940 50%)"></i>Départ ou retour d'un client</span><span><i style="background:var(--accent)"></i>Vos dates</span><span><i style="background:var(--st-maint);border-radius:50%;width:8px;height:8px"></i>Maintenance</span></div>`;
+    $("#calPrev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); drawCal(); };
+    $("#calNext").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); drawCal(); };
+    $$("#fCal .cal-g button[data-d]").forEach(btn => btn.onclick = () => {
+      const day = btn.dataset.d, sv = $("#fS").value;
+      if (pickStep === 1 && sv && day >= sv.slice(0, 10)){
+        let e = `${day}T${hhmm($("#fE").value || sv)}`;
+        if (new Date(e) <= new Date(sv)) e = `${day}T${hhmm(sv)}`;
+        if (new Date(e) <= new Date(sv)) e = iso(addDays(new Date(sv), 1));
+        $("#fE").value = e; pickStep = 0;
+      } else {
+        $("#fS").value = `${day}T${hhmm(sv)}`;
+        if (!$("#fE").value || new Date($("#fE").value) <= new Date($("#fS").value)) $("#fE").value = iso(addDays(new Date($("#fS").value), 1));
+        pickStep = 1;
+      }
+      syncAll();
+    });
+  };
+  // --- list of cars free on the chosen dates ---
+  const drawAvail = () => {
+    const box = $("#fAvList"), s = $("#fS").value, e = $("#fE").value;
+    if (box.classList.contains("hidden")) return;
+    if (!s || !e || new Date(e) <= new Date(s)){ box.innerHTML = `<div class="av-h">Choisissez d'abord le départ et le retour.</div>`; return; }
+    const n = daysBetween(s, e);
+    const rows = db.cars.map(c => ({ c, cf: conflicts(c.id, s, e, id) }));
+    const free = rows.filter(r => !r.cf.bk.length), busy = rows.filter(r => r.cf.bk.length);
+    box.innerHTML = `<div class="av-h"><b style="color:var(--st-available)">${free.length} voiture(s) disponible(s)</b> du ${fmtDT(s)} au ${fmtDT(e)} · ${n} j. Touchez une voiture pour la choisir.</div>`
+      + free.map(({ c, cf }) => `<button type="button" class="av-car ${c.id === $("#fCar").value ? "sel" : ""}" data-car="${c.id}"><img src="${esc(c.photo)}" alt=""><span class="av-n"><b>${esc(carName(c))}</b><small>${esc(c.plate)} · ${esc(c.gear)} · ${esc(c.fuel)}${cf.mt.length ? " · maintenance prévue" : ""}</small></span><span class="av-p">${c.price} DH/j<br><small>${dh(n * c.price)}</small></span></button>`).join("")
+      + (busy.length ? `<div class="av-h" style="margin-top:4px">Déjà prises sur ces dates :</div>` + busy.map(({ c, cf }) => `<div class="av-car busy"><img src="${esc(c.photo)}" alt=""><span class="av-n"><b>${esc(carName(c))}</b><small>${cf.bk.map(x => `${esc(clientById(x.clientId)?.name)} · ${fmtD(x.start)} → ${fmtD(x.end)}`).join(", ")}</small></span></div>`).join("") : "");
+    $$("#fAvList [data-car]").forEach(btn => btn.onclick = () => {
+      $("#fCar").value = btn.dataset.car; $("#fPr").value = carById(btn.dataset.car).price;
+      box.classList.add("hidden"); $("#fAvBtn").classList.remove("hidden"); sync();
+      $("#fCar").scrollIntoView({ block:"nearest", behavior:"smooth" });
+    });
+  };
+  $("#fAvBtn").onclick = () => { const box = $("#fAvList"); box.classList.toggle("hidden"); drawAvail(); };
+  const sync0 = sync;
+  const syncAll = () => {
+    sync0(); drawAvail();
+    const sv = $("#fS").value;                               // keep the calendar on the départ month when dates change from the inputs
+    if (sv){ const m = new Date(sv); m.setDate(1); m.setHours(0,0,0,0); const e = $("#fE").value ? new Date($("#fE").value) : m;
+      const shown = +calMonth, endM = new Date(e.getFullYear(), e.getMonth(), 1);
+      if (shown < +m || shown > +endM) calMonth = m; }
+    drawCal();
+  };
+  $("#fCar").onchange = () => { $("#fPr").value = carById($("#fCar").value).price; syncAll(); };
+  $("#fS").onchange = () => { if (new Date($("#fE").value) <= new Date($("#fS").value)) $("#fE").value = iso(addDays(new Date($("#fS").value), 1)); pickStep = 0; syncAll(); };
   ["#fE","#fCl","#fPr","#fX","#fPay"].forEach(s => { const el = $(s); if (el){ el.oninput = sync; el.onchange = sync; } });
-  sync();
+  $("#fE").onchange = () => { pickStep = 0; syncAll(); };
+  syncAll();
   $("#fPk").onchange = () => { const o = $("#fPk").value === "__other"; $("#fPkAddrF").classList.toggle("hidden", !o); if (o) $("#fPkAddr").focus(); };
   $("#fCancel").onclick = closeDrawer;
   $("#fSave").onclick = () => {
